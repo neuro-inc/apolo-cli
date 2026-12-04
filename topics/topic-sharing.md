@@ -19,6 +19,10 @@ apolo acl grant job:job-0a6d3f81-b5d2-45db-95e3-548cc1fac81a bob
 apolo acl revoke job:job-0a6d3f81-b5d2-45db-95e3-548cc1fac81a bob
 ```
 
+Use `--admin` with `apolo acl grant` or `apolo acl revoke` after the Storage ACL write handoff.
+Admin accepts Storage grants and explicit role links through this option.
+The commands use Auth by default.
+
 You can check entities owned by you and shared with you by others by running `apolo acl list`. This will show all entity URIs and their access levels. If you want to focus on a subset of entities you can filter them with `-s`. For instance, `apolo acl list -s job` will only show you jobs you have access to.
 
 If `apolo acl list` output contains a URI, such as `secret:` or `storage:` it means you've got corresponding permission for all entities of that type.

@@ -136,8 +136,10 @@ class Users(metaclass=NoPublicConstructor):
             payload = await resp.json()
         return payload["subroles"]
 
-    async def share(self, user: str, permission: Permission) -> Permission:
-        url = self._get_user_url(user, admin=True) / "permissions"
+    async def share(
+        self, user: str, permission: Permission, *, admin: bool = False
+    ) -> Permission:
+        url = self._get_acl_write_url(user, permission.uri, admin=admin)
         payload = [_permission_to_api(permission)]
         auth = await self._config._api_auth()
         async with self._core.request("POST", url, json=payload, auth=auth) as resp:
@@ -150,8 +152,8 @@ class Users(metaclass=NoPublicConstructor):
                 action=Action(perm["action"]),
             )
 
-    async def revoke(self, user: str, uri: URL) -> None:
-        url = self._get_user_url(user, admin=True) / "permissions"
+    async def revoke(self, user: str, uri: URL, *, admin: bool = False) -> None:
+        url = self._get_acl_write_url(user, uri, admin=admin)
         auth = await self._config._api_auth()
         async with self._core.request(
             "DELETE", url, params={"uri": str(uri)}, auth=auth
@@ -179,6 +181,11 @@ class Users(metaclass=NoPublicConstructor):
             if resp.status != HTTPNoContent.status_code:
                 raise ClientError(f"Server return unexpected result: {resp.status}.")
         return None
+
+    def _get_acl_write_url(self, user: str, uri: URL, *, admin: bool) -> URL:
+        if admin and uri.scheme not in {"storage", "role"}:
+            raise ValueError("Use a Storage URI or role link with the Admin ACL.")
+        return self._get_user_url(user, admin=admin) / "permissions"
 
     def _get_user_url(self, user: str, *, admin: bool = False) -> URL:
         if ":" in user:

@@ -34,7 +34,8 @@ def acl() -> None:
 @argument("uri")
 @argument("user")
 @argument("permission", type=click.Choice(["read", "write", "manage"]))
-async def grant(root: Root, uri: str, user: str, permission: str) -> None:
+@option("--admin", is_flag=True, help="Write the Storage ACL to Admin.")
+async def grant(root: Root, uri: str, user: str, permission: str, admin: bool) -> None:
     """
     Shares resource with another user.
 
@@ -55,7 +56,9 @@ async def grant(root: Root, uri: str, user: str, permission: str) -> None:
         permission_obj = Permission(uri=uri_obj, action=action_obj)
         log.info(f"Using resource '{permission_obj.uri}'")
 
-        actual_permission = await root.client.users.share(user, permission_obj)
+        actual_permission = await root.client.users.share(
+            user, permission_obj, admin=admin
+        )
 
         if actual_permission != permission_obj:
             log.warning(
@@ -72,7 +75,8 @@ async def grant(root: Root, uri: str, user: str, permission: str) -> None:
 @command()
 @argument("uri")
 @argument("user")
-async def revoke(root: Root, uri: str, user: str) -> None:
+@option("--admin", is_flag=True, help="Write the Storage ACL to Admin.")
+async def revoke(root: Root, uri: str, user: str, admin: bool) -> None:
     """
     Revoke previously shared resource access.
 
@@ -93,7 +97,7 @@ async def revoke(root: Root, uri: str, user: str) -> None:
         uri_obj = parse_resource_for_sharing(uri, root)
         log.info(f"Using resource '{uri_obj}'")
 
-        await root.client.users.revoke(user, uri_obj)
+        await root.client.users.revoke(user, uri_obj, admin=admin)
 
     except ValueError as e:
         raise ValueError(f"Could not unshare resource '{uri}': {e}") from e
