@@ -34,8 +34,7 @@ def acl() -> None:
 @argument("uri")
 @argument("user")
 @argument("permission", type=click.Choice(["read", "write", "manage"]))
-@option("--admin", is_flag=True, help="Write to the staged Storage ACL in Admin.")
-async def grant(root: Root, uri: str, user: str, permission: str, admin: bool) -> None:
+async def grant(root: Root, uri: str, user: str, permission: str) -> None:
     """
     Shares resource with another user.
 
@@ -56,20 +55,15 @@ async def grant(root: Root, uri: str, user: str, permission: str, admin: bool) -
         permission_obj = Permission(uri=uri_obj, action=action_obj)
         log.info(f"Using resource '{permission_obj.uri}'")
 
-        if admin:
-            actual_permission = await root.client.users.stage_storage_grant(
-                user, permission_obj
-            )
-        else:
-            actual_permission = await root.client.users.share(user, permission_obj)
+        actual_permission = await root.client.users.share(user, permission_obj)
 
-        if actual_permission.action != permission_obj.action:
+        if actual_permission != permission_obj:
             log.warning(
                 Text.assemble(
                     f"User already has higher permission: {actual_permission.action}"
                 )
             )
-        log.info("Grant staged in Admin" if admin else "Grant succeeded")
+        log.info("Grant succeeded")
 
     except ValueError as e:
         raise ValueError(f"Could not share resource '{uri}': {e}") from e
@@ -78,8 +72,7 @@ async def grant(root: Root, uri: str, user: str, permission: str, admin: bool) -
 @command()
 @argument("uri")
 @argument("user")
-@option("--admin", is_flag=True, help="Revoke from the staged Storage ACL in Admin.")
-async def revoke(root: Root, uri: str, user: str, admin: bool) -> None:
+async def revoke(root: Root, uri: str, user: str) -> None:
     """
     Revoke previously shared resource access.
 
@@ -100,11 +93,7 @@ async def revoke(root: Root, uri: str, user: str, admin: bool) -> None:
         uri_obj = parse_resource_for_sharing(uri, root)
         log.info(f"Using resource '{uri_obj}'")
 
-        if admin:
-            await root.client.users.revoke_staged_storage_grant(user, uri_obj)
-            log.info("Revocation staged in Admin")
-        else:
-            await root.client.users.revoke(user, uri_obj)
+        await root.client.users.revoke(user, uri_obj)
 
     except ValueError as e:
         raise ValueError(f"Could not unshare resource '{uri}': {e}") from e

@@ -6,7 +6,15 @@ import pytest
 from aiohttp import web
 from yarl import URL
 
-from apolo_sdk import Action, Client, Permission, Quota, ResourceNotFound
+from apolo_sdk import (
+    Action,
+    Client,
+    ClientError,
+    NotSupportedError,
+    Permission,
+    Quota,
+    ResourceNotFound,
+)
 
 from tests import _TestServerFactory
 
@@ -15,34 +23,40 @@ _MakeClient = Callable[..., Client]
 
 @pytest.fixture()
 async def mocked_share_client(
-    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient, token: str
 ) -> AsyncIterator[Client]:
     async def handler(request: web.Request) -> web.Response:
+        assert request.headers["Authorization"] == f"Bearer {token}"
         data = await request.json()
-        assert data[0]["action"] in [item.value for item in Action]
+        assert data == [{"uri": "storage://bob/resource", "action": "read"}]
         data[0]["action"] = Action.MANAGE.value
         return web.json_response(data, status=web.HTTPCreated.status_code)
 
     app = web.Application()
-    app.router.add_post("/users/bill/permissions", handler)
+    app.router.add_post("/apis/admin/v1/users/team:role/permissions", handler)
     srv = await aiohttp_server(app)
-    client = make_client(srv.make_url("/"))
+    client = make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/apis/admin/v1")
+    )
     yield client
     await client.close()
 
 
 @pytest.fixture()
 async def mocked_revoke_client(
-    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient, token: str
 ) -> AsyncIterator[Client]:
     async def handler(request: web.Request) -> web.Response:
-        assert "uri" in request.query
+        assert request.headers["Authorization"] == f"Bearer {token}"
+        assert request.query["uri"] == "storage://bob/resource"
         raise web.HTTPNoContent()
 
     app = web.Application()
-    app.router.add_delete("/users/bill/permissions", handler)
+    app.router.add_delete("/apis/admin/v1/users/team:role/permissions", handler)
     srv = await aiohttp_server(app)
-    client = make_client(srv.make_url("/"))
+    client = make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/apis/admin/v1")
+    )
     yield client
     await client.close()
 
@@ -168,7 +182,7 @@ class TestUsers:
 
     async def test_correct_share(self, mocked_share_client: Client) -> None:
         ret = await mocked_share_client.users.share(
-            user="bill",
+            user="team/role",
             permission=Permission(URL("storage://bob/resource"), Action.READ),
         )
         assert ret == Permission(URL("storage://bob/resource"), Action.MANAGE)
@@ -187,55 +201,38 @@ class TestUsers:
 
     async def test_correct_revoke(self, mocked_revoke_client: Client) -> None:
         await mocked_revoke_client.users.revoke(
-            user="bill", uri=URL("storage://bob/resource")
+            user="team/role", uri=URL("storage://bob/resource")
         )
 
-    async def test_stage_storage_grants_uses_admin(
-        self,
-        aiohttp_server: _TestServerFactory,
-        make_client: _MakeClient,
-        token: str,
-    ) -> None:
-        uri = URL("storage://default/examples")
-        app = web.Application()
+    async def test_acl_writes_require_admin(self, make_client: _MakeClient) -> None:
+        uri = URL("storage://bob/resource")
+        async with make_client("https://dev.example.com", admin_url="") as client:
+            with pytest.raises(NotSupportedError):
+                await client.users.share("public", Permission(uri, Action.READ))
+            with pytest.raises(NotSupportedError):
+                await client.users.revoke("public", uri)
 
-        async def grant(request: web.Request) -> web.Response:
-            assert request.headers["Authorization"] == f"Bearer {token}"
-            assert await request.json() == {"uri": str(uri), "action": "read"}
-            return web.json_response({"uri": str(uri), "action": "write"})
-
-        async def revoke(request: web.Request) -> web.Response:
-            assert request.query["uri"] == str(uri)
-            return web.Response(status=204)
-
-        path = "/apis/admin/v1/users/team:role/permissions/staged-storage"
-        app.router.add_put(path, grant)
-        app.router.add_delete(path, revoke)
-        server = await aiohttp_server(app)
-        async with make_client(
-            server.make_url("/api/v1"), admin_url=server.make_url("/apis/admin/v1")
-        ) as client:
-            assert await client.users.stage_storage_grant(
-                "team/role", Permission(uri, Action.READ)
-            ) == Permission(uri, Action.WRITE)
-            await client.users.revoke_staged_storage_grant("team/role", uri)
-
-    async def test_missing_admin_storage_acl_does_not_fall_back_to_auth(
+    async def test_acl_writes_do_not_retry_an_unsupported_admin_route(
         self, aiohttp_server: _TestServerFactory, make_client: _MakeClient
     ) -> None:
-        async def unexpected_legacy_grant(request: web.Request) -> web.Response:
-            pytest.fail("The staged write must not reach Auth.")
+        async def list_permissions(request: web.Request) -> web.Response:
+            return web.json_response({"permissions": []})
+
+        async def legacy_write(request: web.Request) -> web.Response:
+            pytest.fail("The SDK must not retry the write against Auth.")
 
         app = web.Application()
-        app.router.add_post("/api/v1/users/public/permissions", unexpected_legacy_grant)
+        app.router.add_get("/apis/admin/v1/users/public/permissions", list_permissions)
+        app.router.add_route("*", "/api/v1/users/public/permissions", legacy_write)
         server = await aiohttp_server(app)
+        uri = URL("storage://bob/resource")
         async with make_client(
             server.make_url("/api/v1"), admin_url=server.make_url("/apis/admin/v1")
         ) as client:
-            with pytest.raises(ResourceNotFound):
-                await client.users.stage_storage_grant(
-                    "public", Permission(URL("role://team/role"), Action.READ)
-                )
+            with pytest.raises(ClientError, match="Method Not Allowed"):
+                await client.users.share("public", Permission(uri, Action.READ))
+            with pytest.raises(ClientError, match="Method Not Allowed"):
+                await client.users.revoke("public", uri)
 
     async def test_add_role(self, mocked_add_role_client: Client) -> None:
         await mocked_add_role_client.users.add("mycompany/team/role")

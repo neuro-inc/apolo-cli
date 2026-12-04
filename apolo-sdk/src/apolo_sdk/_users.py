@@ -4,7 +4,7 @@ from decimal import Decimal
 from enum import Enum
 from typing import Any
 
-from aiohttp.web import HTTPCreated, HTTPNoContent, HTTPOk
+from aiohttp.web import HTTPCreated, HTTPNoContent
 from yarl import URL
 
 from ._admin import _Admin
@@ -137,7 +137,7 @@ class Users(metaclass=NoPublicConstructor):
         return payload["subroles"]
 
     async def share(self, user: str, permission: Permission) -> Permission:
-        url = self._get_user_url(user) / "permissions"
+        url = self._get_user_url(user, admin=True) / "permissions"
         payload = [_permission_to_api(permission)]
         auth = await self._config._api_auth()
         async with self._core.request("POST", url, json=payload, auth=auth) as resp:
@@ -151,7 +151,7 @@ class Users(metaclass=NoPublicConstructor):
             )
 
     async def revoke(self, user: str, uri: URL) -> None:
-        url = self._get_user_url(user) / "permissions"
+        url = self._get_user_url(user, admin=True) / "permissions"
         auth = await self._config._api_auth()
         async with self._core.request(
             "DELETE", url, params={"uri": str(uri)}, auth=auth
@@ -161,28 +161,6 @@ class Users(metaclass=NoPublicConstructor):
             if resp.status != HTTPNoContent.status_code:
                 raise ClientError(f"Server return unexpected result: {resp.status}.")
         return None
-
-    async def stage_storage_grant(
-        self, user: str, permission: Permission
-    ) -> Permission:
-        """Set a direct Storage grant or role link in the Admin staging graph."""
-        path = self._get_staged_storage_permission_path(user, permission.uri)
-        async with self._admin._request(
-            "PUT", path, json=_permission_to_api(permission)
-        ) as resp:
-            if resp.status != HTTPOk.status_code:
-                raise ClientError(f"Server returned unexpected status {resp.status}.")
-            payload = await resp.json()
-        return Permission(URL(payload["uri"]), Action(payload["action"]))
-
-    async def revoke_staged_storage_grant(self, user: str, uri: URL) -> None:
-        """Revoke a direct Storage grant or role link in the Admin staging graph."""
-        path = self._get_staged_storage_permission_path(user, uri)
-        async with self._admin._request(
-            "DELETE", path, params={"uri": str(uri)}
-        ) as resp:
-            if resp.status != HTTPNoContent.status_code:
-                raise ClientError(f"Server returned unexpected status {resp.status}.")
 
     async def add(self, role_name: str) -> None:
         url = self._config.api_url / "users"
@@ -202,19 +180,11 @@ class Users(metaclass=NoPublicConstructor):
                 raise ClientError(f"Server return unexpected result: {resp.status}.")
         return None
 
-    def _get_user_url(self, user: str) -> URL:
-        return self._config.api_url / "users" / self._encode_user_name(user)
-
-    def _get_staged_storage_permission_path(self, user: str, uri: URL) -> str:
-        if uri.scheme not in {"storage", "role"}:
-            raise ValueError("Use a Storage URI or role link with the Admin ACL.")
-        return f"users/{self._encode_user_name(user)}/permissions/staged-storage"
-
-    @staticmethod
-    def _encode_user_name(user: str) -> str:
+    def _get_user_url(self, user: str, *, admin: bool = False) -> URL:
         if ":" in user:
             raise ValueError(f"Invalid name: {user!r}")
-        return user.replace("/", ":")
+        base_url = self._admin._admin_url if admin else self._config.api_url
+        return base_url / "users" / user.replace("/", ":")
 
 
 def _permission_to_api(perm: Permission) -> dict[str, Any]:

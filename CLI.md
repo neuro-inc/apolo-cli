@@ -337,7 +337,6 @@ apolo acl grant job:///my_job_id alice write
 Name | Description|
 |----|------------|
 |_--help_|Show this message and exit.|
-|_--admin_|Write to the staged Storage ACL in Admin.|
 
 
 
@@ -456,7 +455,6 @@ apolo acl revoke job:///my_job_id alice
 Name | Description|
 |----|------------|
 |_--help_|Show this message and exit.|
-|_--admin_|Revoke from the staged Storage ACL in Admin.|
 
 
 
@@ -4671,7 +4669,6 @@ apolo acl grant job:///my_job_id alice write
 Name | Description|
 |----|------------|
 |_--help_|Show this message and exit.|
-|_--admin_|Write to the staged Storage ACL in Admin.|
 
 
 
