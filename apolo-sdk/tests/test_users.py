@@ -1,6 +1,7 @@
 from collections.abc import AsyncIterator, Callable
 from datetime import datetime, timezone
 from decimal import Decimal
+from typing import NoReturn
 
 import pytest
 from aiohttp import web
@@ -10,10 +11,10 @@ from apolo_sdk import (
     Action,
     Client,
     ClientError,
-    NotSupportedError,
     Permission,
     Quota,
     ResourceNotFound,
+    Share,
 )
 
 from tests import _TestServerFactory
@@ -229,15 +230,56 @@ class TestUsers:
             ),
         )
 
-    async def test_acl_writes_require_admin(self, make_client: _MakeClient) -> None:
+    async def test_acl_writes_use_auth_without_admin_url(
+        self, aiohttp_server: _TestServerFactory, make_client: _MakeClient
+    ) -> None:
+        async def grant(request: web.Request) -> web.Response:
+            return web.json_response(await request.json(), status=201)
+
+        async def revoke(request: web.Request) -> web.Response:
+            return web.Response(status=204)
+
+        app = web.Application()
+        app.router.add_post("/api/v1/users/public/permissions", grant)
+        app.router.add_delete("/api/v1/users/public/permissions", revoke)
+        server = await aiohttp_server(app)
         uri = URL("storage://bob/resource")
-        async with make_client("https://dev.example.com", admin_url="") as client:
-            with pytest.raises(NotSupportedError):
-                await client.users.share(
-                    "public", Permission(uri, Action.READ), admin=True
-                )
-            with pytest.raises(NotSupportedError):
-                await client.users.revoke("public", uri, admin=True)
+        async with make_client(server.make_url("/api/v1"), admin_url="") as client:
+            permission = Permission(uri, Action.READ)
+            assert (
+                await client.users.share("public", permission, admin=True) == permission
+            )
+            await client.users.revoke("public", uri, admin=True)
+
+    async def test_admin_storage_listing(
+        self, aiohttp_server: _TestServerFactory, make_client: _MakeClient
+    ) -> None:
+        uri = URL("storage://bob/resource")
+
+        async def listing(request: web.Request) -> web.Response:
+            assert request.query["uri"] == str(uri)
+            item = {"uri": str(uri), "action": "read"}
+            if request.path.endswith("/shared"):
+                item["user"] = "public"
+            return web.json_response([item])
+
+        app = web.Application()
+        app.router.add_get(
+            "/apis/admin/v1/users/team:role/permissions/storage", listing
+        )
+        app.router.add_get(
+            "/apis/admin/v1/users/team:role/permissions/storage/shared", listing
+        )
+        server = await aiohttp_server(app)
+        async with make_client(
+            server.make_url("/api/v1"), admin_url=server.make_url("/apis/admin/v1")
+        ) as client:
+            assert await client.users.get_acl("team/role", uri=uri, admin=True) == [
+                Permission(uri, Action.READ)
+            ]
+            assert await client.users.get_shares("team/role", uri=uri, admin=True) == [
+                Share("public", Permission(uri, Action.READ))
+            ]
 
     async def test_admin_acl_writes_require_storage_or_role(
         self, make_client: _MakeClient
@@ -257,7 +299,7 @@ class TestUsers:
         async def list_permissions(request: web.Request) -> web.Response:
             return web.json_response({"permissions": []})
 
-        async def legacy_write(request: web.Request) -> web.Response:
+        async def legacy_write(request: web.Request) -> NoReturn:
             pytest.fail("The SDK must not retry the write against Auth.")
 
         app = web.Application()

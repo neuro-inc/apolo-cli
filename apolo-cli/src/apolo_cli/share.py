@@ -118,12 +118,14 @@ async def revoke(root: Root, uri: str, user: str, admin: bool) -> None:
     help="Output the resources shared by the user.",
 )
 @option("--full-uri", is_flag=True, help="Output full URI.")
+@option("--admin", is_flag=True, help="List Storage permissions from Admin.")
 async def ls(
     root: Root,
     uri: str | None,
     username: str | None,
     shared: bool,
     full_uri: bool,
+    admin: bool,
 ) -> None:
     """
     List shared resources.
@@ -163,7 +165,7 @@ async def ls(
 
         with root.status("Fetching permissions"):
             permissions = await root.client.users.get_acl(
-                username, scheme=None, uri=uri_obj
+                username, scheme=None, uri=uri_obj, admin=admin
             )
         for p in sorted(permissions, key=_permission_key):
             table.add_row(uri_fmtr(p.uri), _fmt_action(p.action))
@@ -177,7 +179,7 @@ async def ls(
 
         with root.status("Fetching shares"):
             shares = await root.client.users.get_shares(
-                username, scheme=None, uri=uri_obj
+                username, scheme=None, uri=uri_obj, admin=admin
             )
         for share in sorted(shares, key=_shared_permission_key):
             table.add_row(
