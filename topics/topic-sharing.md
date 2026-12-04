@@ -60,3 +60,17 @@ If needed, role can be revoked: `apolo acl revoke role://{username}/roles/{rolen
 
 And deleted by running `apolo acl remove-role {username}/roles/{rolename}`.
 
+
+
+### Stage Storage ACL changes in Admin
+
+Use `apolo acl grant --admin` or `apolo acl revoke --admin` to write to the Admin staging graph.
+The Admin endpoint must allow staged ACL writes, and your Admin role must grant global `write` access to `system-user:`.
+Use a Storage URI for a direct grant or a `role://` URI for an explicit role link.
+
+```bash
+apolo acl grant --admin storage://default/examples public read
+apolo acl revoke --admin storage://default/examples public
+```
+
+Staged changes apply only to shadow comparisons. Live Storage authorization and normal ACL commands continue to use Auth.

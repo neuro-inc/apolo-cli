@@ -190,6 +190,53 @@ class TestUsers:
             user="bill", uri=URL("storage://bob/resource")
         )
 
+    async def test_stage_storage_grants_uses_admin(
+        self,
+        aiohttp_server: _TestServerFactory,
+        make_client: _MakeClient,
+        token: str,
+    ) -> None:
+        uri = URL("storage://default/examples")
+        app = web.Application()
+
+        async def grant(request: web.Request) -> web.Response:
+            assert request.headers["Authorization"] == f"Bearer {token}"
+            assert await request.json() == {"uri": str(uri), "action": "read"}
+            return web.json_response({"uri": str(uri), "action": "write"})
+
+        async def revoke(request: web.Request) -> web.Response:
+            assert request.query["uri"] == str(uri)
+            return web.Response(status=204)
+
+        path = "/apis/admin/v1/users/team:role/permissions/staged-storage"
+        app.router.add_put(path, grant)
+        app.router.add_delete(path, revoke)
+        server = await aiohttp_server(app)
+        async with make_client(
+            server.make_url("/api/v1"), admin_url=server.make_url("/apis/admin/v1")
+        ) as client:
+            assert await client.users.stage_storage_grant(
+                "team/role", Permission(uri, Action.READ)
+            ) == Permission(uri, Action.WRITE)
+            await client.users.revoke_staged_storage_grant("team/role", uri)
+
+    async def test_missing_admin_storage_acl_does_not_fall_back_to_auth(
+        self, aiohttp_server: _TestServerFactory, make_client: _MakeClient
+    ) -> None:
+        async def unexpected_legacy_grant(request: web.Request) -> web.Response:
+            pytest.fail("The staged write must not reach Auth.")
+
+        app = web.Application()
+        app.router.add_post("/api/v1/users/public/permissions", unexpected_legacy_grant)
+        server = await aiohttp_server(app)
+        async with make_client(
+            server.make_url("/api/v1"), admin_url=server.make_url("/apis/admin/v1")
+        ) as client:
+            with pytest.raises(ResourceNotFound):
+                await client.users.stage_storage_grant(
+                    "public", Permission(URL("role://team/role"), Action.READ)
+                )
+
     async def test_add_role(self, mocked_add_role_client: Client) -> None:
         await mocked_add_role_client.users.add("mycompany/team/role")
 
