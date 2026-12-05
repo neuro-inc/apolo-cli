@@ -1595,3 +1595,23 @@ def test_app_template_autocomplete(run_autocomplete: _RunAC) -> None:
     assert "ls" in zsh_out
     assert "get" in bash_out
     assert "get" in zsh_out
+
+
+@skip_on_windows
+def test_quota_profiles_autocomplete(run_autocomplete: _RunAC) -> None:
+    zsh_out, bash_out = run_autocomplete(["admin", "quota-pro"])
+    assert "quota-profiles" in bash_out
+    assert "quota-profiles" in zsh_out
+    zsh_out, bash_out = run_autocomplete(["admin", "quota-profiles", "con"])
+    assert "confirm" in bash_out
+    assert "confirm" in zsh_out
+
+
+@skip_on_windows
+def test_sku_autocomplete(run_autocomplete: _RunAC) -> None:
+    zsh_out, bash_out = run_autocomplete(["admin", "sku"])
+    assert "skus" in zsh_out
+    assert "skus" in bash_out
+    zsh_out, bash_out = run_autocomplete(["admin", "skus", "cre"])
+    assert "create" in zsh_out
+    assert "create" in bash_out

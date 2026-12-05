@@ -1,0 +1,12 @@
+╷                                       
+  Field           │ Value                                 
+╺━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  ID              │ 00000000-0000-0000-0000-000000000123  
+  Cluster         │ dev                                   
+  Name            │ RAM                                   
+  Service         │ compute                               
+  Tier            │ default                               
+  Metric          │ ram (gib)                             
+  Internal metric │ ram (gb)                              
+  Description     │ RAM allocation [literal]              
+                  ╵

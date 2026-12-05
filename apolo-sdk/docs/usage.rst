@@ -10,3 +10,4 @@ Usage
 
    jobs_usage
    storage_usage
+   quota_profiles_usage

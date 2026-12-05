@@ -1,10 +1,21 @@
 from collections.abc import Callable
+from uuid import UUID
 
 import pytest
 from aiohttp import web
 from yarl import URL
 
-from apolo_sdk import Client, NotSupportedError
+from apolo_sdk import (
+    AuthError,
+    AuthorizationError,
+    Client,
+    IllegalArgumentError,
+    NotSupportedError,
+    ResourceNotFound,
+    _ProfileDefinition,
+    _SKUDefinition,
+    _SKUMetric,
+)
 
 from tests import _TestServerFactory
 
@@ -23,3 +34,123 @@ async def test_not_supported_admin_api(
             NotSupportedError, match="admin API is not supported by server"
         ):
             await client._admin.get_cluster_user("default", "test")
+
+
+async def test_quota_profile_inherited_client(
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+) -> None:
+    definition = _ProfileDefinition.model_validate(
+        {
+            "name": "dev-cpu",
+            "cluster_name": "dev",
+            "quotas": [
+                {
+                    "name": "cpu",
+                    "selectors": [{"service": "compute", "metric": "cpu"}],
+                    "expected_unit": "count",
+                    "limit": "4.0000000000000000001",
+                    "mode": "hard",
+                }
+            ],
+        }
+    )
+    profile_id = UUID("bb850b7a-5a39-4a06-bc72-91e415187b2f")
+
+    async def create(request: web.Request) -> web.Response:
+        payload = await request.json()
+        assert payload == definition.model_dump(mode="json", exclude_none=True)
+        assert request.headers["Authorization"].startswith("Bearer ")
+        return web.json_response(
+            {
+                **payload,
+                "id": str(profile_id),
+                "version": 1,
+                "status": "draft",
+                "created_at": "2026-12-01T00:00:00Z",
+                "updated_at": "2026-12-01T00:00:00Z",
+                "preview": [],
+            },
+            status=201,
+        )
+
+    app = web.Application()
+    app.router.add_post("/apis/admin/v1/quota_profiles", create)
+    srv = await aiohttp_server(app)
+    async with make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/apis/admin/v1")
+    ) as client:
+        profile = await client._admin.create_quota_profile(definition)
+    assert profile.id == profile_id
+    assert profile.as_definition() == definition
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404])
+async def test_quota_profile_sdk_errors(
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient, status: int
+) -> None:
+    async def fail(request: web.Request) -> web.Response:
+        return web.json_response({"error": "profile access denied"}, status=status)
+
+    app = web.Application()
+    app.router.add_post("/quota_profiles/{id}/confirm", fail)
+    srv = await aiohttp_server(app)
+    error = {
+        400: IllegalArgumentError,
+        401: AuthError,
+        403: AuthorizationError,
+        404: ResourceNotFound,
+    }[status]
+    async with make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/")
+    ) as client:
+        with pytest.raises(error, match="profile access denied"):
+            await client._admin.confirm_quota_profile(
+                UUID("bb850b7a-5a39-4a06-bc72-91e415187b2f")
+            )
+
+
+async def test_sku_inherited_client(
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+) -> None:
+    definition = _SKUDefinition(
+        name="cpu",
+        service="compute",
+        tier="default",
+        metric=_SKUMetric(name="cpu", unit="count"),
+        internal_metric=_SKUMetric(name="millicpu", unit="count"),
+    )
+    sku_id = UUID("00000000-0000-0000-0000-000000000123")
+
+    async def create(request: web.Request) -> web.Response:
+        payload = await request.json()
+        assert payload == definition.model_dump(mode="json")
+        assert request.headers["Authorization"].startswith("Bearer ")
+        return web.json_response(
+            {**payload, "id": str(sku_id), "cluster_name": "dev"}, status=201
+        )
+
+    app = web.Application()
+    app.router.add_post("/apis/admin/v1/clusters/dev/skus", create)
+    srv = await aiohttp_server(app)
+    async with make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/apis/admin/v1")
+    ) as client:
+        sku = await client._admin.create_cluster_sku("dev", definition)
+    assert sku.id == sku_id
+    assert sku.as_definition() == definition
+
+
+async def test_sku_sdk_authorization_error(
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+) -> None:
+    async def fail(request: web.Request) -> web.Response:
+        return web.json_response({"error": "Cluster billing access denied"}, status=403)
+
+    app = web.Application()
+    app.router.add_get("/clusters/dev/skus", fail)
+    srv = await aiohttp_server(app)
+    async with make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/")
+    ) as client:
+        with pytest.raises(AuthorizationError, match="Cluster billing access denied"):
+            await client._admin.list_cluster_skus("dev")

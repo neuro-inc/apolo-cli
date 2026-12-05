@@ -30,3 +30,7 @@ Development flow:
 * Lint: `make lint`
 * Run tests: `make test`
 * Run end-to-end tests: `make e2e`
+
+## SKUs and quota profiles
+
+See the [SKU and quota profile guide](QUOTA_PROFILES.md) for catalog management, profile definitions, and SKU matching.

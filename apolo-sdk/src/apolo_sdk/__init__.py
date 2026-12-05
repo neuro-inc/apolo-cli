@@ -27,6 +27,7 @@ from ._admin import (
     _Admin,
     _Balance,
     _Cluster,
+    _ClusterSKU,
     _ClusterUser,
     _ClusterUserRoleType,
     _ClusterUserWithInfo,
@@ -35,11 +36,21 @@ from ._admin import (
     _OrgUser,
     _OrgUserRoleType,
     _OrgUserWithInfo,
+    _ProfileDefinition,
+    _ProfileQuota,
     _Project,
     _ProjectUser,
     _ProjectUserRoleType,
     _ProjectUserWithInfo,
     _Quota,
+    _QuotaPreview,
+    _QuotaProfile,
+    _QuotaProfileAudit,
+    _QuotaProfileView,
+    _QuotaWindow,
+    _SKUDefinition,
+    _SKUMetric,
+    _SKUSelector,
     _UserInfo,
 )
 from ._apps import (
@@ -140,7 +151,7 @@ from ._users import Action, Permission, Quota, Share, Users
 from ._utils import _ContextManager, find_project_root
 from ._vcluster import KubeServiceAccount, VCluster
 
-__version__ = "26.11.2"
+__version__ = "26.12.0"
 
 
 __all__ = (
@@ -257,6 +268,7 @@ __all__ = (
     "_Admin",
     "_Balance",
     "_Cluster",
+    "_ClusterSKU",
     "_ClusterUser",
     "_ClusterUserRoleType",
     "_ClusterUserWithInfo",
@@ -274,13 +286,23 @@ __all__ = (
     "_OrgUser",
     "_OrgUserRoleType",
     "_OrgUserWithInfo",
+    "_ProfileDefinition",
+    "_ProfileQuota",
     "_Project",
     "_ProjectUser",
     "_ProjectUserRoleType",
     "_ProjectUserWithInfo",
     "_Quota",
+    "_QuotaPreview",
+    "_QuotaProfile",
+    "_QuotaProfileAudit",
+    "_QuotaProfileView",
+    "_QuotaWindow",
     "_ResourcePoolType",
     "_ResourcePreset",
+    "_SKUDefinition",
+    "_SKUMetric",
+    "_SKUSelector",
     "_TPUPreset",
     "_TPUResource",
     "_UserInfo",
