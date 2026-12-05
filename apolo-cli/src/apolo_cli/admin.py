@@ -53,7 +53,9 @@ from .formatters.admin import (
     ProjectUserFormatter,
 )
 from .formatters.config import AdminQuotaFormatter
+from .quota_profiles import quota_profiles
 from .root import Root
+from .skus import skus
 from .utils import argument, command, group, option
 
 log = logging.getLogger(__name__)
@@ -1988,3 +1990,7 @@ admin.add_command(get_project_users)
 admin.add_command(add_project_user)
 admin.add_command(update_project_user)
 admin.add_command(remove_project_user)
+
+admin.add_command(quota_profiles)
+
+admin.add_command(skus)

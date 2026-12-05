@@ -32,6 +32,7 @@ Cluster administration commands.
 | [_get-project-users_](admin.md#get-project-users) | List users in specified project |
 | [_get-projects_](admin.md#get-projects) | Print the list of all projects in the cluster |
 | [_get-user-quota_](admin.md#get-user-quota) | Get info about user quota in given cluster |
+| [_quota-profiles_](admin.md#quota-profiles) | Manage quota profiles and their quotas |
 | [_remove-cluster_](admin.md#remove-cluster) | Drop a cluster |
 | [_remove-cluster-user_](admin.md#remove-cluster-user) | Remove user access from the cluster |
 | [_remove-org_](admin.md#remove-org) | Drop an org |
@@ -46,6 +47,7 @@ Cluster administration commands.
 | [_set-org-defaults_](admin.md#set-org-defaults) | Set org defaults to a given value |
 | [_set-user-credits_](admin.md#set-user-credits) | Set user credits to given value |
 | [_set-user-quota_](admin.md#set-user-quota) | Set user quota to given values |
+| [_skus_](admin.md#skus) | Manage cluster SKU catalogs |
 | [_update-cluster_](admin.md#update-cluster) | Update a cluster |
 | [_update-cluster-user_](admin.md#update-cluster-user) |  |
 | [_update-org-cluster_](admin.md#update-org-cluster) | Update org cluster quotas |
@@ -504,6 +506,42 @@ Get info about user quota in given cluster
 
 
 
+### quota-profiles
+
+Manage quota profiles and their quotas
+
+
+#### Usage
+
+```bash
+apolo admin quota-profiles [OPTIONS] COMMAND [ARGS]...
+```
+
+Manage quota profiles and their quotas.
+
+These commands require system
+administration permissions. Profiles contain
+quota definitions. Creating or
+confirming a profile does not assign it to
+an organization or enforce its
+limits.
+
+Commands show tables by default; use --output json for complete `API`
+responses.
+Create and update accept a definition file, or '-' for
+stdin.
+Limits must be decimal strings. Update replaces the entire draft.
+Confirmed
+profiles are immutable; duplicate a profile to change its quotas.
+
+#### Options
+
+| Name | Description |
+| :--- | :--- |
+| _--help_ | Show this message and exit. |
+
+
+
 ### remove-cluster
 
 Drop a cluster
@@ -819,6 +857,41 @@ Set user quota to given values
 | _--help_ | Show this message and exit. |
 | _-j, --jobs AMOUNT_ | Maximum running jobs quota \(`unlimited' stands for no limit\)  _\[required\]_ |
 | _--org ORG_ | org name for org-cluster users |
+
+
+
+### skus
+
+Manage cluster SKU catalogs
+
+
+#### Usage
+
+```bash
+apolo admin skus [OPTIONS] COMMAND [ARGS]...
+```
+
+Manage cluster `SKU` catalogs.
+
+Use the current `CLI` cluster unless --cluster
+is supplied.
+Read operations require cluster billing
+read permission; writes
+require cluster billing write permission.
+Results use tables by default;
+--output json exports complete `API` responses.
+Create and update accept a
+`JSON` definition file, or '-' for stdin.
+Update replaces the full definition.
+The server protects metric units
+from changes and rejects deletion of `SKU`s
+used by price catalogs.
+
+#### Options
+
+| Name | Description |
+| :--- | :--- |
+| _--help_ | Show this message and exit. |
 
 
 
