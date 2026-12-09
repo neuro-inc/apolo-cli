@@ -247,3 +247,39 @@ def test_profile_export_options_conflict(run_cli: _RunCli) -> None:
         )
     assert capture.code != 0
     method.assert_not_awaited()
+
+
+@pytest.mark.parametrize("action", ["create", "update"])
+@pytest.mark.parametrize(
+    "selector",
+    [
+        {"service": "compute", "metric": "cpu", "tier": None},
+        {"service": "compute", "metric": "cpu", "cluster_name": None},
+        {"service": "compute", "metric": "cpu", "sku_id": None},
+        {"service": "compute", "metric": None},
+        {"service": None, "metric": "cpu"},
+        {"metric": "cpu", "internal_metric": None},
+        {"metric": "cpu", "tier": " "},
+        {"metric": "cpu", "cluster_name": "other"},
+        {"metric": "cpu", "sku_id": str(PROFILE_ID)},
+        {},
+    ],
+)
+def test_invalid_selector_is_not_sent(
+    run_cli: _RunCli,
+    tmp_path: Path,
+    action: str,
+    selector: dict[str, object],
+) -> None:
+    payload = json.loads(DEFINITION)
+    payload["quotas"][0]["selectors"] = [selector]
+    file = tmp_path / "profile.json"
+    file.write_text(json.dumps(payload))
+    args = ["admin", "quota-profiles", action]
+    if action == "update":
+        args.append(str(PROFILE_ID))
+    with mock.patch.object(_Admin, f"{action}_quota_profile") as method:
+        capture = run_cli([*args, str(file)])
+    assert capture.code != 0
+    assert "validation error" in capture.err
+    method.assert_not_awaited()

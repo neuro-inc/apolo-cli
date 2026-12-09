@@ -40,6 +40,10 @@ Quota profiles
 The experimental ``client._admin`` API exposes quota profile management through
 ``neuro-admin-client``. Profile definitions use frozen Pydantic models.
 Limits use ``Decimal`` or decimal strings. Serialization preserves their precision.
+Omitted selector fields impose no restriction. Selectors require at least one field.
+An exact SKU ID cannot be combined with template fields.
+Exact SKU selectors require a cluster profile.
+A selector's cluster must match the profile's cluster.
 
 .. code-block:: python
 
