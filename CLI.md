@@ -10,6 +10,25 @@
 		* [apolo acl remove-role](#apolo-acl-remove-role)
 		* [apolo acl revoke](#apolo-acl-revoke)
 	* [apolo admin](#apolo-admin)
+		* [apolo admin quota-profiles](#apolo-admin-quota-profiles)
+			* [apolo admin quota-profiles audit](#apolo-admin-quota-profiles-audit)
+			* [apolo admin quota-profiles confirm](#apolo-admin-quota-profiles-confirm)
+			* [apolo admin quota-profiles create](#apolo-admin-quota-profiles-create)
+			* [apolo admin quota-profiles delete](#apolo-admin-quota-profiles-delete)
+			* [apolo admin quota-profiles duplicate](#apolo-admin-quota-profiles-duplicate)
+			* [apolo admin quota-profiles get](#apolo-admin-quota-profiles-get)
+			* [apolo admin quota-profiles list](#apolo-admin-quota-profiles-list)
+			* [apolo admin quota-profiles ls](#apolo-admin-quota-profiles-ls)
+			* [apolo admin quota-profiles rm](#apolo-admin-quota-profiles-rm)
+			* [apolo admin quota-profiles update](#apolo-admin-quota-profiles-update)
+		* [apolo admin skus](#apolo-admin-skus)
+			* [apolo admin skus create](#apolo-admin-skus-create)
+			* [apolo admin skus delete](#apolo-admin-skus-delete)
+			* [apolo admin skus get](#apolo-admin-skus-get)
+			* [apolo admin skus list](#apolo-admin-skus-list)
+			* [apolo admin skus ls](#apolo-admin-skus-ls)
+			* [apolo admin skus rm](#apolo-admin-skus-rm)
+			* [apolo admin skus update](#apolo-admin-skus-update)
 		* [apolo admin add-cluster](#apolo-admin-add-cluster)
 		* [apolo admin add-cluster-user](#apolo-admin-add-cluster-user)
 		* [apolo admin add-org](#apolo-admin-add-org)
@@ -476,6 +495,14 @@ Name | Description|
 |_--help_|Show this message and exit.|
 
 
+**Command Groups:**
+
+|Usage|Description|
+|---|---|
+| _[apolo admin quota-profiles](#apolo-admin-quota-profiles)_| Manage quota profiles and their quotas |
+| _[apolo admin skus](#apolo-admin-skus)_| Manage cluster SKU catalogs |
+
+
 **Commands:**
 
 |Usage|Description|
@@ -519,6 +546,419 @@ Name | Description|
 | _[apolo admin update-project](#apolo-admin-update-project)_| Update project settings |
 | _[apolo admin update\-project-user](#apolo-admin-update-project-user)_| Update user access to specified project |
 | _[apolo admin update\-resource-preset](#apolo-admin-update-resource-preset)_| Update existing resource preset |
+
+
+
+
+### apolo admin quota-profiles
+
+Manage quota profiles and their quotas.<br/><br/>These commands require system administration permissions. Profiles contain<br/>quota definitions. Creating or confirming a profile does not assign it to an<br/>organization or enforce its limits.<br/><br/>Commands show tables by default; use --output json for complete API responses.<br/>Create and update accept a definition file, or '-' for stdin. Limits must be<br/>decimal strings. Update replaces the entire draft. Confirmed profiles are<br/>immutable; duplicate a profile to change its quotas.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+
+
+**Commands:**
+
+|Usage|Description|
+|---|---|
+| _[apolo admin quota-profiles audit](#apolo-admin-quota-profiles-audit)_| Show a profile's audit history |
+| _[apolo admin quota-profiles confirm](#apolo-admin-quota-profiles-confirm)_| Confirm a draft as immutable |
+| _[apolo admin quota-profiles create](#apolo-admin-quota-profiles-create)_| Create a draft from a JSON definition |
+| _[apolo admin quota-profiles delete](#apolo-admin-quota-profiles-delete)_| Delete a draft and retain its audit |
+| _[apolo admin quota-profiles duplicate](#apolo-admin-quota-profiles-duplicate)_| Duplicate a profile into a draft |
+| _[apolo admin quota-profiles get](#apolo-admin-quota-profiles-get)_| Get a profile or export its definition |
+| _[apolo admin quota-profiles list](#apolo-admin-quota-profiles-list)_| List profiles with SKU previews |
+| _[apolo admin quota-profiles ls](#apolo-admin-quota-profiles-ls)_| Alias for list |
+| _[apolo admin quota-profiles rm](#apolo-admin-quota-profiles-rm)_| Alias for delete |
+| _[apolo admin quota-profiles update](#apolo-admin-quota-profiles-update)_| Replace a draft's JSON definition |
+
+
+
+
+#### apolo admin quota-profiles audit
+
+Show a profile's audit history.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles audit [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles confirm
+
+Confirm a draft as immutable.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles confirm [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles create
+
+Create a draft from a JSON definition.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles create [OPTIONS] FILE
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles delete
+
+Delete a draft and retain its audit.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles delete [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+
+
+
+
+#### apolo admin quota-profiles duplicate
+
+Duplicate a profile into a draft.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles duplicate [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--name TEXT_|Name for the duplicated draft.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles get
+
+Get a profile or export its definition.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles get [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--definition_|Export an editable definition without metadata.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles list
+
+List profiles with SKU previews.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles list [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles ls
+
+Alias for list.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles ls [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles rm
+
+Alias for delete.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles rm [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+
+
+
+
+#### apolo admin quota-profiles update
+
+Replace a draft's JSON definition.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles update [OPTIONS] PROFILE_ID FILE
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+### apolo admin skus
+
+Manage cluster SKU catalogs.<br/><br/>Use the current CLI cluster unless --cluster is supplied. Read operations<br/>require cluster billing read permission; writes require cluster billing write<br/>permission. Results use tables by default; --output json exports complete API<br/>responses. Create and update accept a JSON definition file, or '-' for stdin.<br/>Update replaces the full definition. The server protects metric units from<br/>changes and rejects deletion of SKUs used by price catalogs.
+
+**Usage:**
+
+```bash
+apolo admin skus [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+
+
+**Commands:**
+
+|Usage|Description|
+|---|---|
+| _[apolo admin skus create](#apolo-admin-skus-create)_| Create a SKU from a JSON definition |
+| _[apolo admin skus delete](#apolo-admin-skus-delete)_| Delete a SKU from a cluster |
+| _[apolo admin skus get](#apolo-admin-skus-get)_| Get a SKU or export its definition |
+| _[apolo admin skus list](#apolo-admin-skus-list)_| List SKUs in a cluster |
+| _[apolo admin skus ls](#apolo-admin-skus-ls)_| Alias for list |
+| _[apolo admin skus rm](#apolo-admin-skus-rm)_| Alias for delete |
+| _[apolo admin skus update](#apolo-admin-skus-update)_| Replace a SKU's JSON definition |
+
+
+
+
+#### apolo admin skus create
+
+Create a SKU from a JSON definition.
+
+**Usage:**
+
+```bash
+apolo admin skus create [OPTIONS] FILE
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin skus delete
+
+Delete a SKU from a cluster.
+
+**Usage:**
+
+```bash
+apolo admin skus delete [OPTIONS] SKU_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+
+
+
+
+#### apolo admin skus get
+
+Get a SKU or export its definition.
+
+**Usage:**
+
+```bash
+apolo admin skus get [OPTIONS] SKU_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_--definition_|Export editable JSON without ID and cluster.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin skus list
+
+List SKUs in a cluster.
+
+**Usage:**
+
+```bash
+apolo admin skus list [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin skus ls
+
+Alias for list.
+
+**Usage:**
+
+```bash
+apolo admin skus ls [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+
+
+
+
+#### apolo admin skus rm
+
+Alias for delete.
+
+**Usage:**
+
+```bash
+apolo admin skus rm [OPTIONS] SKU_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+
+
+
+
+#### apolo admin skus update
+
+Replace a SKU's JSON definition.
+
+**Usage:**
+
+```bash
+apolo admin skus update [OPTIONS] SKU_ID FILE
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
 
 
 
