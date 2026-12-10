@@ -89,13 +89,22 @@ class Users(metaclass=NoPublicConstructor):
         )
 
     async def get_acl(
-        self, user: str, scheme: str | None = None, *, uri: URL | None = None
+        self,
+        user: str,
+        scheme: str | None = None,
+        *,
+        uri: URL | None = None,
+        admin: bool = False,
     ) -> Sequence[Permission]:
-        url = self._get_user_url(user) / "permissions"
+        url = self._get_user_url(user, admin=admin) / "permissions"
         if scheme:
             if uri is not None:
                 raise ValueError("Conflicting arguments 'uri' and 'scheme'")
             uri = URL.build(scheme=scheme)
+        if admin:
+            if uri is not None and uri.scheme != "storage":
+                raise ValueError("Use a Storage URI with the Admin ACL listing.")
+            url /= "storage"
         params = {"uri": str(uri)} if uri is not None else {}
         auth = await self._config._api_auth()
         async with self._core.request("GET", url, params=params, auth=auth) as resp:
@@ -108,13 +117,23 @@ class Users(metaclass=NoPublicConstructor):
         return ret
 
     async def get_shares(
-        self, user: str, scheme: str | None = None, *, uri: URL | None = None
+        self,
+        user: str,
+        scheme: str | None = None,
+        *,
+        uri: URL | None = None,
+        admin: bool = False,
     ) -> Sequence[Share]:
-        url = self._get_user_url(user) / "permissions" / "shared"
+        url = self._get_user_url(user, admin=admin) / "permissions"
         if scheme:
             if uri is not None:
                 raise ValueError("Conflicting arguments 'uri' and 'scheme'")
             uri = URL.build(scheme=scheme)
+        if admin:
+            if uri is not None and uri.scheme != "storage":
+                raise ValueError("Use a Storage URI with the Admin ACL listing.")
+            url /= "storage"
+        url /= "shared"
         params = {"uri": str(uri)} if uri is not None else {}
         auth = await self._config._api_auth()
         async with self._core.request("GET", url, params=params, auth=auth) as resp:
@@ -136,8 +155,10 @@ class Users(metaclass=NoPublicConstructor):
             payload = await resp.json()
         return payload["subroles"]
 
-    async def share(self, user: str, permission: Permission) -> Permission:
-        url = self._get_user_url(user) / "permissions"
+    async def share(
+        self, user: str, permission: Permission, *, admin: bool = False
+    ) -> Permission:
+        url = self._get_acl_write_url(user, permission.uri, admin=admin)
         payload = [_permission_to_api(permission)]
         auth = await self._config._api_auth()
         async with self._core.request("POST", url, json=payload, auth=auth) as resp:
@@ -150,8 +171,8 @@ class Users(metaclass=NoPublicConstructor):
                 action=Action(perm["action"]),
             )
 
-    async def revoke(self, user: str, uri: URL) -> None:
-        url = self._get_user_url(user) / "permissions"
+    async def revoke(self, user: str, uri: URL, *, admin: bool = False) -> None:
+        url = self._get_acl_write_url(user, uri, admin=admin)
         auth = await self._config._api_auth()
         async with self._core.request(
             "DELETE", url, params={"uri": str(uri)}, auth=auth
@@ -180,10 +201,21 @@ class Users(metaclass=NoPublicConstructor):
                 raise ClientError(f"Server return unexpected result: {resp.status}.")
         return None
 
-    def _get_user_url(self, user: str) -> URL:
+    def _get_acl_write_url(self, user: str, uri: URL, *, admin: bool) -> URL:
+        if admin and uri.scheme not in {"storage", "role"}:
+            raise ValueError("Use a Storage URI or role link with the Admin ACL.")
+        return (
+            self._get_user_url(user, admin=admin and bool(self._config.admin_url))
+            / "permissions"
+        )
+
+    def _get_user_url(self, user: str, *, admin: bool = False) -> URL:
         if ":" in user:
             raise ValueError(f"Invalid name: {user!r}")
-        return self._config.api_url / "users" / user.replace("/", ":")
+        base_url = self._config.admin_url if admin else self._config.api_url
+        if not base_url:
+            raise NotSupportedError("admin API is not supported by server")
+        return base_url / "users" / user.replace("/", ":")
 
 
 def _permission_to_api(perm: Permission) -> dict[str, Any]:
