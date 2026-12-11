@@ -5,8 +5,7 @@ import operator
 from collections.abc import Sequence
 
 from rich import box
-from rich.console import Group as RichGroup
-from rich.console import RenderableType
+from rich.console import Group as RichGroup, RenderableType
 from rich.table import Table
 from rich.text import Text
 

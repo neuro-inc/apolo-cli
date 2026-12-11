@@ -1,0 +1,11 @@
+Quota Profile                  
+ Cluster            dev        
+ Organization       unassigned 
+ Revision           0          
+ Effective profile  —          
+ Next transition    —          
+Quota Profile Schedule                          
+             ╷                 ╷                
+  Profile ID │ Starts at (UTC) │ Ends at (UTC)  
+╺━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━╸
+             ╵                 ╵

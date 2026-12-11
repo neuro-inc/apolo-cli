@@ -11,6 +11,20 @@
 		* [apolo acl revoke](#apolo-acl-revoke)
 	* [apolo admin](#apolo-admin)
 		* [apolo admin quota-profiles](#apolo-admin-quota-profiles)
+			* [apolo admin quota-profiles assignments](#apolo-admin-quota-profiles-assignments)
+				* [apolo admin quota-profiles assignments audit](#apolo-admin-quota-profiles-assignments-audit)
+				* [apolo admin quota-profiles assignments get](#apolo-admin-quota-profiles-assignments-get)
+				* [apolo admin quota-profiles assignments list](#apolo-admin-quota-profiles-assignments-list)
+				* [apolo admin quota-profiles assignments ls](#apolo-admin-quota-profiles-assignments-ls)
+				* [apolo admin quota-profiles assignments replace](#apolo-admin-quota-profiles-assignments-replace)
+				* [apolo admin quota-profiles assignments set](#apolo-admin-quota-profiles-assignments-set)
+			* [apolo admin quota-profiles defaults](#apolo-admin-quota-profiles-defaults)
+				* [apolo admin quota-profiles defaults audit](#apolo-admin-quota-profiles-defaults-audit)
+				* [apolo admin quota-profiles defaults backfill](#apolo-admin-quota-profiles-defaults-backfill)
+				* [apolo admin quota-profiles defaults clear](#apolo-admin-quota-profiles-defaults-clear)
+				* [apolo admin quota-profiles defaults list](#apolo-admin-quota-profiles-defaults-list)
+				* [apolo admin quota-profiles defaults ls](#apolo-admin-quota-profiles-defaults-ls)
+				* [apolo admin quota-profiles defaults set](#apolo-admin-quota-profiles-defaults-set)
 			* [apolo admin quota-profiles audit](#apolo-admin-quota-profiles-audit)
 			* [apolo admin quota-profiles confirm](#apolo-admin-quota-profiles-confirm)
 			* [apolo admin quota-profiles create](#apolo-admin-quota-profiles-create)
@@ -499,7 +513,7 @@ Name | Description|
 
 |Usage|Description|
 |---|---|
-| _[apolo admin quota-profiles](#apolo-admin-quota-profiles)_| Manage quota profiles and their quotas |
+| _[apolo admin quota-profiles](#apolo-admin-quota-profiles)_| Manage quota profiles and assignments |
 | _[apolo admin skus](#apolo-admin-skus)_| Manage cluster SKU catalogs |
 
 
@@ -552,7 +566,7 @@ Name | Description|
 
 ### apolo admin quota-profiles
 
-Manage quota profiles and their quotas.<br/><br/>These commands require system administration permissions. Profiles contain<br/>quota definitions. Creating or confirming a profile does not assign it to an<br/>organization or enforce its limits.<br/><br/>Commands show tables by default; use --output json for complete API responses.<br/>Create and update accept a definition file, or '-' for stdin. Limits must be<br/>decimal strings. Update replaces the entire draft. Confirmed profiles are<br/>immutable; duplicate a profile to change its quotas.
+Manage quota profiles and assignments.<br/><br/>These commands require system administration permissions. Profiles contain<br/>quota definitions. Creating or confirming a profile does not assign it to an<br/>organization or enforce its limits.<br/><br/>Use defaults for cluster defaults and assignments for organization schedules.<br/><br/>Commands show tables by default; use --output json for structured data. Get<br/>separates editable definition fields from status metadata in JSON output.<br/>Create and update accept a definition file, or '-' for stdin. Limits must be<br/>decimal strings. Update replaces the entire draft. Confirmed profiles are<br/>immutable; duplicate a profile to change its quotas.
 
 **Usage:**
 
@@ -565,6 +579,14 @@ apolo admin quota-profiles [OPTIONS] COMMAND [ARGS]...
 Name | Description|
 |----|------------|
 |_--help_|Show this message and exit.|
+
+
+**Command Groups:**
+
+|Usage|Description|
+|---|---|
+| _[apolo admin quota-profiles assignments](#apolo-admin-quota-profiles-assignments)_| Manage organization quota schedules |
+| _[apolo admin quota-profiles defaults](#apolo-admin-quota-profiles-defaults)_| Manage the cluster default quota profile |
 
 
 **Commands:**
@@ -581,6 +603,338 @@ Name | Description|
 | _[apolo admin quota-profiles ls](#apolo-admin-quota-profiles-ls)_| Alias for list |
 | _[apolo admin quota-profiles rm](#apolo-admin-quota-profiles-rm)_| Alias for delete |
 | _[apolo admin quota-profiles update](#apolo-admin-quota-profiles-update)_| Replace a draft's JSON definition |
+
+
+
+
+#### apolo admin quota-profiles assignments
+
+Manage organization quota schedules.<br/><br/>These commands require system administration permissions. Use set for an<br/>immediate replacement, or replace for scheduled changes from a JSON file.<br/>Revisions belong to each org-cluster membership, independently of profile<br/>versions. An unassigned membership has revision zero. Use the current CLI<br/>organization unless --org is supplied.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles assignments [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+
+
+**Commands:**
+
+|Usage|Description|
+|---|---|
+| _[apolo admin quota-profiles assignments audit](#apolo-admin-quota-profiles-assignments-audit)_| Show one page of audit history, ordered by ID |
+| _[apolo admin quota-profiles assignments get](#apolo-admin-quota-profiles-assignments-get)_| Get the schedule and effective profile |
+| _[apolo admin quota-profiles assignments list](#apolo-admin-quota-profiles-assignments-list)_| List organization quota assignments |
+| _[apolo admin quota-profiles assignments ls](#apolo-admin-quota-profiles-assignments-ls)_| Alias for list |
+| _[apolo admin quota-profiles assignments replace](#apolo-admin-quota-profiles-assignments-replace)_| Replace assignments from a JSON file |
+| _[apolo admin quota-profiles assignments set](#apolo-admin-quota-profiles-assignments-set)_| Assign one profile immediately |
+
+
+
+
+##### apolo admin quota-profiles assignments audit
+
+Show one page of audit history, ordered by ID.<br/><br/>To read the next page, pass its predecessor's final ID to \--after-id. Continue<br/>until a page contains fewer entries than --limit.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles assignments audit [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\--after-id INTEGER RANGE_|Return entries after this audit ID.  \[default: 0; 0<=x<=9223372036854775807]|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_--limit INTEGER RANGE_|Maximum entries in this page.  \[default: 100; 1<=x<=100]|
+|_--org ORG_|Use this organization instead of the current CLI organization.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles assignments get
+
+Get the schedule and effective profile.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles assignments get [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_--org ORG_|Use this organization instead of the current CLI organization.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles assignments list
+
+List organization quota assignments.<br/><br/>Use the current organization and cluster for omitted filters. Include existing<br/>memberships that match both filters, even without a profile. Each \--all-* flag<br/>overrides its corresponding filter.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles assignments list [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\--all-clusters_|Include all clusters. Override --cluster.|
+|_\--all-orgs_|Include all organizations. Override --org.|
+|_--cluster CLUSTER_|Filter by cluster. Repeat to select multiple clusters.|
+|_--org ORG_|Filter by organization. Repeat to select multiple organizations.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles assignments ls
+
+Alias for list.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles assignments ls [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\--all-clusters_|Include all clusters. Override --cluster.|
+|_\--all-orgs_|Include all organizations. Override --org.|
+|_--cluster CLUSTER_|Filter by cluster. Repeat to select multiple clusters.|
+|_--org ORG_|Filter by organization. Repeat to select multiple organizations.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles assignments replace
+
+Replace assignments from a JSON file.<br/><br/>FILE contains expected_revision and assignments. Each assignment contains<br/>profile\_id and optional starts_at and ends_at. Use '-' to read stdin. Times<br/>must be UTC ISO strings. Null starts_at starts the first interval now.<br/>Intervals must be contiguous; the final ends_at must be null. Admin validates<br/>profile compatibility, boundaries, and revision conflicts.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles assignments replace [OPTIONS] FILE
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_--org ORG_|Use this organization instead of the current CLI organization.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles assignments set
+
+Assign one profile immediately.<br/><br/>Replace current and future assignments with this profile.<br/><br/>Admin selects the start time from its database clock. Past intervals remain in<br/>history. This operation also removes previously scheduled future changes.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles assignments set [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\--expected-revision INTEGER RANGE_|Revision returned by get. A stale revision causes a conflict.  \[x>=0; required]|
+|_--org ORG_|Use this organization instead of the current CLI organization.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+#### apolo admin quota-profiles defaults
+
+Manage the cluster default quota profile.<br/><br/>These commands require system administration permissions. The default applies<br/>to future organization joins. Existing assignments do not change. Backfill<br/>explicitly assigns the default to all unassigned memberships. Setting or<br/>applying a default confirms its draft profile.<br/><br/>Writes require the cluster revision returned by list. Conflicts require<br/>another read and review; commands do not retry stale revisions.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles defaults [OPTIONS] COMMAND [ARGS]...
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+
+
+**Commands:**
+
+|Usage|Description|
+|---|---|
+| _[apolo admin quota-profiles defaults audit](#apolo-admin-quota-profiles-defaults-audit)_| Show one page of audit history, ordered by ID |
+| _[apolo admin quota-profiles defaults backfill](#apolo-admin-quota-profiles-defaults-backfill)_| Backfill unassigned memberships |
+| _[apolo admin quota-profiles defaults clear](#apolo-admin-quota-profiles-defaults-clear)_| Clear the cluster default |
+| _[apolo admin quota-profiles defaults list](#apolo-admin-quota-profiles-defaults-list)_| List cluster default profiles |
+| _[apolo admin quota-profiles defaults ls](#apolo-admin-quota-profiles-defaults-ls)_| Alias for list |
+| _[apolo admin quota-profiles defaults set](#apolo-admin-quota-profiles-defaults-set)_| Set the default for future joins |
+
+
+
+
+##### apolo admin quota-profiles defaults audit
+
+Show one page of audit history, ordered by ID.<br/><br/>To read the next page, pass its predecessor's final ID to \--after-id. Continue<br/>until a page contains fewer entries than --limit.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles defaults audit [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\--after-id INTEGER RANGE_|Return entries after this audit ID.  \[default: 0; 0<=x<=9223372036854775807]|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_--limit INTEGER RANGE_|Maximum entries in this page.  \[default: 100; 1<=x<=100]|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles defaults backfill
+
+Backfill unassigned memberships.<br/><br/>Assign the default to ALL unassigned memberships in the cluster.<br/><br/>Existing assignments remain unchanged. The expected revision belongs to the<br/>cluster default. Repeating a completed backfill assigns zero memberships.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles defaults backfill [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\--expected-revision INTEGER RANGE_|Revision returned by list. A stale revision causes a conflict.  \[x>=0; required]|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles defaults clear
+
+Clear the cluster default.<br/><br/>Existing assignments stay unchanged.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles defaults clear [OPTIONS]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\--expected-revision INTEGER RANGE_|Revision returned by list. A stale revision causes a conflict.  \[x>=0; required]|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles defaults list
+
+List cluster default profiles.<br/><br/>Use the current cluster unless CLUSTER_NAME or \--all-clusters is supplied.<br/>Include clusters without a default profile. Each row shows the default<br/>revision.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles defaults list [OPTIONS] [CLUSTER_NAME]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\--all-clusters_|List defaults for every cluster.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles defaults ls
+
+Alias for list.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles defaults ls [OPTIONS] [CLUSTER_NAME]
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_\--all-clusters_|List defaults for every cluster.|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
+
+
+
+
+##### apolo admin quota-profiles defaults set
+
+Set the default for future joins.<br/><br/>Existing assignments stay unchanged.
+
+**Usage:**
+
+```bash
+apolo admin quota-profiles defaults set [OPTIONS] PROFILE_ID
+```
+
+**Options:**
+
+Name | Description|
+|----|------------|
+|_--help_|Show this message and exit.|
+|_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
+|_\--expected-revision INTEGER RANGE_|Revision returned by list. A stale revision causes a conflict.  \[x>=0; required]|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
 
 
 
@@ -687,7 +1041,7 @@ Name | Description|
 
 #### apolo admin quota-profiles get
 
-Get a profile or export its definition.
+Get a profile or export its definition.<br/><br/>JSON output contains definition and status objects. Definition contains the<br/>editable name, cluster scope, and quotas. Status contains the ID, version,<br/>lifecycle status, timestamps, source ID, and SKU previews. Extract definition<br/>for create or update, or use --definition to export it directly. Confirmed<br/>profiles must be duplicated before editing.
 
 **Usage:**
 
@@ -701,14 +1055,14 @@ Name | Description|
 |----|------------|
 |_--help_|Show this message and exit.|
 |_--definition_|Export an editable definition without metadata.|
-|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+|_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
 
 
 
 
 #### apolo admin quota-profiles list
 
-List profiles with SKU previews.
+List profiles with SKU previews.<br/><br/>The table marks the current CLI cluster's default profile. This marker is the<br/>cluster default for future joins, not an organization's active assignment.
 
 **Usage:**
 
@@ -808,7 +1162,7 @@ Name | Description|
 |---|---|
 | _[apolo admin skus create](#apolo-admin-skus-create)_| Create a SKU from a JSON definition |
 | _[apolo admin skus delete](#apolo-admin-skus-delete)_| Delete a SKU from a cluster |
-| _[apolo admin skus get](#apolo-admin-skus-get)_| Get a SKU or export its definition |
+| _[apolo admin skus get](#apolo-admin-skus-get)_| Get a SKU or preview selector matches |
 | _[apolo admin skus list](#apolo-admin-skus-list)_| List SKUs in a cluster |
 | _[apolo admin skus ls](#apolo-admin-skus-ls)_| Alias for list |
 | _[apolo admin skus rm](#apolo-admin-skus-rm)_| Alias for delete |
@@ -860,12 +1214,12 @@ Name | Description|
 
 #### apolo admin skus get
 
-Get a SKU or export its definition.
+Get a SKU or preview selector matches.<br/><br/>Supply SKU_ID for one SKU, or selector options for a matching list. Selectors<br/>use exact, case-sensitive values combined with AND. Wildcards are not<br/>expanded. An SKU ID cannot be combined with template filters. --cluster<br/>selects the catalog; otherwise use the current CLI cluster. Preview filters<br/>that catalog locally with quota selector validation. JSON returns an object<br/>for SKU_ID and an array for selector matches. Each object contains an editable<br/>definition and status with its ID and cluster. Extract definition for create<br/>or update, or use \--definition for a single SKU. --definition requires SKU_ID.<br/>Preview does not validate quota units or limits.
 
 **Usage:**
 
 ```bash
-apolo admin skus get [OPTIONS] SKU_ID
+apolo admin skus get [OPTIONS] [SKU_ID]
 ```
 
 **Options:**
@@ -875,7 +1229,11 @@ Name | Description|
 |_--help_|Show this message and exit.|
 |_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
 |_--definition_|Export editable JSON without ID and cluster.|
-|_\-o, --output \[pretty &#124; json]_|Output format. JSON includes the complete API response.  \[default: pretty]|
+|_\--internal-metric TEXT_|Match the internal metric name exactly.|
+|_--metric TEXT_|Match the metric name exactly, not its unit.|
+|_\-o, --output \[pretty &#124; json]_|Output format. JSON separates definition and status fields.  \[default: pretty]|
+|_--service TEXT_|Match the selector service exactly.|
+|_--tier TEXT_|Match the selector tier exactly.|
 
 
 

@@ -10,6 +10,7 @@ import pytest
 from apolo_sdk import (
     IllegalArgumentError,
     _Admin,
+    _ClusterQuotaDefault,
     _ProfileDefinition,
     _QuotaProfileView,
 )
@@ -111,7 +112,9 @@ def test_profile_actions(
             ["admin", "quota-profiles", action, str(PROFILE_ID), "--output", "json"]
         )
     assert capture.code == 0, capture.err
-    assert json.loads(capture.out)["id"] == str(PROFILE_ID)
+    payload = json.loads(capture.out)
+    metadata = payload["status"] if action == "get" else payload
+    assert metadata["id"] == str(PROFILE_ID)
     if action == "duplicate":
         method.assert_awaited_once_with(PROFILE_ID, name=None)
     else:
@@ -196,7 +199,7 @@ def test_incompatible_preview(run_cli: _RunCli, profile: _QuotaProfileView) -> N
             ["admin", "quota-profiles", "get", str(PROFILE_ID), "--output", "json"]
         )
     assert capture.code == 0
-    assert json.loads(capture.out)["preview"][0]["incompatible_sku_ids"] == [
+    assert json.loads(capture.out)["status"]["preview"][0]["incompatible_sku_ids"] == [
         str(PROFILE_ID)
     ]
     assert "Confirmation will fail" in capture.err
@@ -214,7 +217,14 @@ def test_default_profile_tables(
     args = ["admin", "quota-profiles", action]
     if action != "list":
         args.append(str(PROFILE_ID))
-    with mock.patch.object(_Admin, method_name, return_value=result):
+    with (
+        mock.patch.object(_Admin, method_name, return_value=result),
+        mock.patch.object(
+            _Admin,
+            "get_cluster_quota_default",
+            return_value=_ClusterQuotaDefault(cluster_name="default"),
+        ),
+    ):
         capture = run_cli([*args, *output_args])
     assert capture.code == 0, capture.err
     assert "Status" in capture.out
@@ -283,3 +293,104 @@ def test_invalid_selector_is_not_sent(
     assert capture.code != 0
     assert "validation error" in capture.err
     method.assert_not_awaited()
+
+
+@pytest.mark.parametrize("global_profile", [False, True])
+@pytest.mark.parametrize("action", ["create", "update"])
+def test_get_json_definition_round_trip(
+    run_cli: _RunCli,
+    tmp_path: Path,
+    profile: _QuotaProfileView,
+    global_profile: bool,
+    action: str,
+) -> None:
+    if global_profile:
+        profile = profile.model_copy(update={"cluster_name": None})
+    with mock.patch.object(_Admin, "get_quota_profile", return_value=profile):
+        capture = run_cli(
+            ["admin", "quota-profiles", "get", str(profile.id), "-o", "json"]
+        )
+    assert capture.code == 0, capture.err
+    payload = json.loads(capture.out)
+    assert set(payload) == {"definition", "status"}
+    definition = _ProfileDefinition.model_validate(payload["definition"])
+    assert definition == profile.as_definition()
+    assert payload["definition"] == definition.model_dump(
+        mode="json", exclude_none=True
+    )
+    assert payload["definition"]["quotas"][0]["limit"] == "4.0000000000000000001"
+    assert payload["status"] == profile.model_dump(
+        mode="json", exclude=set(_ProfileDefinition.model_fields)
+    )
+    assert payload["status"]["status"] == "draft"
+    assert "no matching SKUs" in capture.err
+    file = tmp_path / "definition.json"
+    file.write_text(json.dumps(payload["definition"]))
+    args = ["admin", "quota-profiles", action]
+    if action == "update":
+        args.append(str(profile.id))
+    with mock.patch.object(
+        _Admin, f"{action}_quota_profile", return_value=profile
+    ) as method:
+        capture = run_cli([*args, str(file)])
+    assert capture.code == 0, capture.err
+    method.assert_awaited_once_with(
+        *([profile.id] if action == "update" else []), definition
+    )
+
+
+@pytest.mark.parametrize("command", ["list", "ls"])
+@pytest.mark.parametrize("default_id", [PROFILE_ID, None])
+def test_list_current_cluster_default(
+    run_cli: _RunCli, profile: _QuotaProfileView, command: str, default_id: UUID | None
+) -> None:
+    other = profile.model_copy(update={"id": UUID(int=2), "name": "not-default"})
+    with (
+        mock.patch.object(_Admin, "list_quota_profiles", return_value=[profile, other]),
+        mock.patch.object(_Admin, "list_clusters") as clusters,
+        mock.patch.object(
+            _Admin,
+            "get_cluster_quota_default",
+            return_value=_ClusterQuotaDefault(
+                cluster_name="default", revision=1, profile_id=default_id
+            ),
+        ) as default,
+    ):
+        cap = run_cli(["admin", "quota-profiles", command])
+    assert cap.code == 0, cap.err
+    default.assert_awaited_once_with("default")
+    clusters.assert_not_awaited()
+    assert "Default (default)" in cap.out
+    assert cap.out.count("*") == (1 if default_id else 0)
+
+
+@pytest.mark.parametrize("options", [["-o", "json"], ["-q"]])
+def test_profile_list_non_table_skips_default_lookup(
+    run_cli: _RunCli, profile: _QuotaProfileView, options: list[str]
+) -> None:
+    args = ["admin", "quota-profiles", "ls"]
+    args = ["-q", *args] if options == ["-q"] else [*args, *options]
+    with (
+        mock.patch.object(_Admin, "list_quota_profiles", return_value=[profile]),
+        mock.patch.object(_Admin, "get_cluster_quota_default") as default,
+    ):
+        cap = run_cli(args)
+    assert cap.code == 0, cap.err
+    default.assert_not_awaited()
+
+
+def test_profile_list_default_failure_is_reported(
+    run_cli: _RunCli, profile: _QuotaProfileView
+) -> None:
+    with (
+        mock.patch.object(_Admin, "list_quota_profiles", return_value=[profile]),
+        mock.patch.object(
+            _Admin,
+            "get_cluster_quota_default",
+            side_effect=IllegalArgumentError("Default lookup failed"),
+        ),
+    ):
+        cap = run_cli(["admin", "quota-profiles", "ls"])
+    assert cap.code != 0
+    assert "Default lookup failed" in cap.err
+    assert "Quota Profiles" not in cap.out
