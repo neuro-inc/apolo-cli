@@ -1,0 +1,13 @@
+Quota Profile                                                                      
+ Cluster            dev                                                            
+ Organization       org[bold]literal[/bold]                                        
+ Revision           2                                                              
+ Effective profile  cpu[bold]literal[/bold] (00000000-0000-0000-0000-000000000456) 
+ Next transition    2027-01-01T00:00:00+00:00                                      
+Quota Profile Schedule                                                                          
+                                       ╷                           ╷                            
+  Profile ID                           │ Starts at (UTC)           │ Ends at (UTC)              
+╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  00000000-0000-0000-0000-000000000456 │ 2026-12-03T00:00:00+00:00 │ 2027-01-01T00:00:00+00:00  
+  00000000-0000-0000-0000-000000000002 │ 2027-01-01T00:00:00+00:00 │ —                          
+                                       ╵                           ╵

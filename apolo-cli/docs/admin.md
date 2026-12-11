@@ -32,7 +32,7 @@ Cluster administration commands.
 | [_get-project-users_](admin.md#get-project-users) | List users in specified project |
 | [_get-projects_](admin.md#get-projects) | Print the list of all projects in the cluster |
 | [_get-user-quota_](admin.md#get-user-quota) | Get info about user quota in given cluster |
-| [_quota-profiles_](admin.md#quota-profiles) | Manage quota profiles and their quotas |
+| [_quota-profiles_](admin.md#quota-profiles) | Manage quota profiles and assignments |
 | [_remove-cluster_](admin.md#remove-cluster) | Drop a cluster |
 | [_remove-cluster-user_](admin.md#remove-cluster-user) | Remove user access from the cluster |
 | [_remove-org_](admin.md#remove-org) | Drop an org |
@@ -508,7 +508,7 @@ Get info about user quota in given cluster
 
 ### quota-profiles
 
-Manage quota profiles and their quotas
+Manage quota profiles and assignments
 
 
 #### Usage
@@ -517,7 +517,7 @@ Manage quota profiles and their quotas
 apolo admin quota-profiles [OPTIONS] COMMAND [ARGS]...
 ```
 
-Manage quota profiles and their quotas.
+Manage quota profiles and assignments.
 
 These commands require system
 administration permissions. Profiles contain
@@ -526,13 +526,18 @@ confirming a profile does not assign it to
 an organization or enforce its
 limits.
 
-Commands show tables by default; use --output json for complete `API`
-responses.
+Use defaults for cluster defaults and assignments for organization
+schedules.
+
+Commands show tables by default; use --output json for structured
+data.
+Get separates editable definition fields from status metadata in `JSON`
+output.
 Create and update accept a definition file, or '-' for
-stdin.
-Limits must be decimal strings. Update replaces the entire draft.
-Confirmed
-profiles are immutable; duplicate a profile to change its quotas.
+stdin. Limits
+must be decimal strings. Update replaces the entire draft.
+Confirmed profiles
+are immutable; duplicate a profile to change its quotas.
 
 #### Options
 

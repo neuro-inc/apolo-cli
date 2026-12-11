@@ -9,7 +9,9 @@ from apolo_sdk import _ClusterSKU
 
 class ClusterSKUsFormatter:
     def __call__(self, skus: Iterable[_ClusterSKU]) -> Table:
-        table = Table(box=box.MINIMAL_HEAVY_HEAD)
+        table = Table(
+            title="Cluster SKUs", title_justify="left", box=box.MINIMAL_HEAVY_HEAD
+        )
         for heading in ("ID", "Name", "Service", "Tier", "Metric", "Internal metric"):
             table.add_column(heading, overflow="fold")
         for sku in skus:
@@ -26,7 +28,13 @@ class ClusterSKUsFormatter:
 
 class ClusterSKUFormatter:
     def __call__(self, sku: _ClusterSKU) -> Table:
-        table = Table("Field", "Value", box=box.MINIMAL_HEAVY_HEAD)
+        table = Table(
+            "Field",
+            "Value",
+            title="Cluster SKU",
+            title_justify="left",
+            box=box.MINIMAL_HEAVY_HEAD,
+        )
         fields = (
             ("ID", str(sku.id)),
             ("Cluster", sku.cluster_name),

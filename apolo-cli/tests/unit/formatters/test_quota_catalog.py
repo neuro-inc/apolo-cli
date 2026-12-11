@@ -3,19 +3,34 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from rich.console import RenderableType
+import pytest
+from rich.console import Group, RenderableType
 
 from apolo_sdk import (
+    _ClusterQuotaDefault,
     _ClusterSKU,
     _ProfileQuota,
+    _QuotaAssignment,
+    _QuotaBackfillResult,
+    _QuotaPolicyAudit,
     _QuotaPreview,
     _QuotaProfileAudit,
     _QuotaProfileView,
+    _QuotaSchedule,
+    _QuotaScheduleView,
     _QuotaWindow,
     _SKUMetric,
     _SKUSelector,
 )
 
+from apolo_cli.formatters.quota_assignments import (
+    ClusterQuotaDefaultChangeFormatter,
+    ClusterQuotaDefaultsFormatter,
+    QuotaBackfillFormatter,
+    QuotaPolicyAuditFormatter,
+    QuotaScheduleFormatter,
+    QuotaSchedulesFormatter,
+)
 from apolo_cli.formatters.quota_profiles import (
     QuotaProfileAuditFormatter,
     QuotaProfileFormatter,
@@ -73,7 +88,12 @@ def make_profile() -> _QuotaProfileView:
 
 
 def test_profile_list_table(rich_cmp: RichCmp) -> None:
-    rich_cmp(QuotaProfilesFormatter()([make_profile()]))
+    rich_cmp(
+        QuotaProfilesFormatter()(
+            [make_profile()],
+            _ClusterQuotaDefault(cluster_name="dev", revision=1, profile_id=PROFILE_ID),
+        )
+    )
 
 
 def test_profile_details_table(rich_cmp: RichCmp) -> None:
@@ -124,8 +144,206 @@ def test_sku_detail_table(rich_cmp: RichCmp) -> None:
 
 
 def test_empty_profile_list(rich_cmp: RichCmp) -> None:
-    rich_cmp(QuotaProfilesFormatter()([]))
+    rich_cmp(QuotaProfilesFormatter()([], _ClusterQuotaDefault(cluster_name="dev")))
 
 
 def test_empty_sku_list(rich_cmp: RichCmp) -> None:
     rich_cmp(ClusterSKUsFormatter()([]))
+
+
+def test_quota_assignment_list(rich_cmp: RichCmp) -> None:
+    rich_cmp(
+        QuotaSchedulesFormatter()(
+            [
+                _QuotaScheduleView(
+                    cluster_name="dev[bold]literal[/bold]",
+                    org_name="org[bold]literal[/bold]",
+                    revision=2,
+                    effective_profile=make_profile(),
+                    next_transition=datetime(2027, 1, 1, tzinfo=timezone.utc),
+                ),
+                _QuotaScheduleView(cluster_name="dev", org_name="unassigned"),
+                _QuotaScheduleView(
+                    cluster_name="other",
+                    org_name="org",
+                    revision=1,
+                    effective_profile=make_profile(),
+                ),
+            ]
+        )
+    )
+
+
+def test_empty_quota_assignment_list(rich_cmp: RichCmp) -> None:
+    rich_cmp(QuotaSchedulesFormatter()([]))
+
+
+def test_quota_assignment_schedule(rich_cmp: RichCmp) -> None:
+    transition = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    profile = make_profile()
+    schedule = _QuotaScheduleView(
+        cluster_name="dev",
+        org_name="org[bold]literal[/bold]",
+        revision=2,
+        effective_profile=profile,
+        next_transition=transition,
+        assignments=(
+            _QuotaAssignment(
+                profile_id=profile.id, starts_at=STAMP, ends_at=transition
+            ),
+            _QuotaAssignment(profile_id=UUID(int=2), starts_at=transition),
+        ),
+    )
+    rich_cmp(QuotaScheduleFormatter()(schedule))
+
+
+def test_empty_quota_assignment_schedule(rich_cmp: RichCmp) -> None:
+    rich_cmp(
+        QuotaScheduleFormatter()(
+            _QuotaScheduleView(cluster_name="dev", org_name="unassigned")
+        )
+    )
+
+
+@pytest.mark.parametrize("profile_id", [PROFILE_ID, None], ids=["set", "cleared"])
+def test_cluster_quota_default(rich_cmp: RichCmp, profile_id: UUID | None) -> None:
+    rich_cmp(
+        ClusterQuotaDefaultChangeFormatter()(
+            _ClusterQuotaDefault(
+                cluster_name="dev[bold]literal[/bold]",
+                revision=2,
+                profile_id=profile_id,
+            )
+        )
+    )
+
+
+def test_cluster_quota_defaults_list(rich_cmp: RichCmp) -> None:
+    rich_cmp(
+        ClusterQuotaDefaultsFormatter()(
+            [
+                _ClusterQuotaDefault(
+                    cluster_name="dev", revision=1, profile_id=PROFILE_ID
+                ),
+                _ClusterQuotaDefault(cluster_name="unassigned"),
+            ]
+        )
+    )
+
+
+def test_empty_cluster_quota_defaults(rich_cmp: RichCmp) -> None:
+    rich_cmp(ClusterQuotaDefaultsFormatter()([]))
+
+
+def test_cluster_quota_default_audit(rich_cmp: RichCmp) -> None:
+    default = _ClusterQuotaDefault(
+        cluster_name="dev", revision=1, profile_id=PROFILE_ID
+    )
+    cleared = _ClusterQuotaDefault(cluster_name="dev", revision=2)
+    rich_cmp(
+        QuotaPolicyAuditFormatter()(
+            [
+                _QuotaPolicyAudit(
+                    id=1,
+                    cluster_name="dev",
+                    org_name=None,
+                    actor="admin[bold]literal[/bold]",
+                    action="set_default",
+                    recorded_at=STAMP,
+                    before=None,
+                    after=default,
+                ),
+                _QuotaPolicyAudit(
+                    id=2,
+                    cluster_name="dev",
+                    org_name=None,
+                    actor="admin",
+                    action="set_default",
+                    recorded_at=STAMP,
+                    before=default,
+                    after=cleared,
+                ),
+            ]
+        )
+    )
+
+
+def test_quota_assignment_audit(rich_cmp: RichCmp) -> None:
+    transition = datetime(2027, 1, 1, tzinfo=timezone.utc)
+    before = _QuotaSchedule(
+        cluster_name="dev",
+        org_name="org",
+        revision=1,
+        assignments=(_QuotaAssignment(profile_id=PROFILE_ID, starts_at=STAMP),),
+    )
+    after = _QuotaSchedule(
+        cluster_name="dev",
+        org_name="org",
+        revision=2,
+        assignments=(
+            _QuotaAssignment(
+                profile_id=PROFILE_ID, starts_at=STAMP, ends_at=transition
+            ),
+            _QuotaAssignment(profile_id=UUID(int=2), starts_at=transition),
+        ),
+    )
+    rich_cmp(
+        QuotaPolicyAuditFormatter()(
+            [
+                _QuotaPolicyAudit(
+                    id=1,
+                    cluster_name="dev",
+                    org_name="org",
+                    actor="admin",
+                    action="replace",
+                    recorded_at=STAMP,
+                    before=before,
+                    after=after,
+                ),
+                _QuotaPolicyAudit(
+                    id=2,
+                    cluster_name="dev",
+                    org_name="org",
+                    actor="admin",
+                    action="leave",
+                    recorded_at=transition,
+                    before=after,
+                    after=None,
+                ),
+            ]
+        )
+    )
+
+
+def test_empty_quota_policy_audit(rich_cmp: RichCmp) -> None:
+    rich_cmp(QuotaPolicyAuditFormatter()([]))
+
+
+@pytest.mark.parametrize("assigned", [0, 3])
+def test_quota_backfill_result(rich_cmp: RichCmp, assigned: int) -> None:
+    rich_cmp(QuotaBackfillFormatter()(_QuotaBackfillResult(assigned=assigned)))
+
+
+def test_profile_list_without_default(rich_cmp: RichCmp) -> None:
+    rich_cmp(
+        QuotaProfilesFormatter()(
+            [make_profile()], _ClusterQuotaDefault(cluster_name="dev")
+        )
+    )
+
+
+def test_global_profile_blank_cluster(rich_cmp: RichCmp) -> None:
+    profile = make_profile()
+    definition = profile.model_dump()
+    definition["cluster_name"] = None
+    # Global profiles use template selectors, not exact cluster SKU IDs.
+    definition["quotas"][1]["selectors"] = ({"metric": "ram"},)
+    profile = _QuotaProfileView.model_validate(definition)
+    rich_cmp(
+        Group(
+            QuotaProfilesFormatter()(
+                [profile], _ClusterQuotaDefault(cluster_name="dev")
+            ),
+            QuotaProfileFormatter()(profile),
+        )
+    )

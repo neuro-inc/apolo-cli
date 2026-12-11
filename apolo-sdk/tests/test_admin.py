@@ -13,6 +13,9 @@ from apolo_sdk import (
     NotSupportedError,
     ResourceNotFound,
     _ProfileDefinition,
+    _QuotaAssignmentChange,
+    _ReplaceQuotaScheduleRequest,
+    _SetClusterQuotaDefaultRequest,
     _SKUDefinition,
     _SKUMetric,
 )
@@ -154,3 +157,73 @@ async def test_sku_sdk_authorization_error(
     ) as client:
         with pytest.raises(AuthorizationError, match="Cluster billing access denied"):
             await client._admin.list_cluster_skus("dev")
+
+
+async def test_quota_default_and_schedule_inherited_client(
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+) -> None:
+    calls: list[str] = []
+
+    async def handler(request: web.Request) -> web.Response:
+        calls.append(request.path)
+        assert request.headers["Authorization"].startswith("Bearer ")
+        if request.path.endswith("/audit"):
+            assert dict(request.query) == {"after_id": "7", "limit": "10"}
+            return web.json_response([])
+        assert await request.json() == {"expected_revision": 2, "profile_id": None}
+        return web.json_response(
+            {"cluster_name": "dev", "revision": 3, "profile_id": None}
+        )
+
+    app = web.Application()
+    app.router.add_route("*", "/apis/admin/v1/{path:.*}", handler)
+    srv = await aiohttp_server(app)
+    async with make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/apis/admin/v1")
+    ) as client:
+        result = await client._admin.set_cluster_quota_default(
+            "dev", _SetClusterQuotaDefaultRequest(expected_revision=2, profile_id=None)
+        )
+        assert result.revision == 3
+        assert (
+            await client._admin.get_org_quota_schedule_audit(
+                "dev", "org", after_id=7, limit=10
+            )
+            == []
+        )
+    assert calls == [
+        "/apis/admin/v1/clusters/dev/quota_profile_default",
+        "/apis/admin/v1/clusters/dev/orgs/org/quota_profiles/audit",
+    ]
+
+
+async def test_assignment_conflict_is_not_retried(
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+) -> None:
+    calls = 0
+
+    async def conflict(request: web.Request) -> web.Response:
+        nonlocal calls
+        calls += 1
+        return web.json_response(
+            {"error": "Quota schedule revision conflict"}, status=409
+        )
+
+    app = web.Application()
+    app.router.add_put("/clusters/dev/orgs/org/quota_profiles", conflict)
+    srv = await aiohttp_server(app)
+    async with make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/")
+    ) as client:
+        with pytest.raises(
+            IllegalArgumentError, match="Quota schedule revision conflict"
+        ):
+            await client._admin.replace_org_quota_schedule(
+                "dev",
+                "org",
+                _ReplaceQuotaScheduleRequest(
+                    expected_revision=0,
+                    assignments=(_QuotaAssignmentChange(profile_id=UUID(int=1)),),
+                ),
+            )
+    assert calls == 1

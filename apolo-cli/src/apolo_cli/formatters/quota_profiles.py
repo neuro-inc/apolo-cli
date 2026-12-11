@@ -6,6 +6,7 @@ from rich.table import Table
 from rich.text import Text
 
 from apolo_sdk import (
+    _ClusterQuotaDefault,
     _ProfileQuota,
     _QuotaProfile,
     _QuotaProfileAudit,
@@ -33,17 +34,24 @@ def _selectors(quota: _ProfileQuota) -> str:
 
 
 class QuotaProfilesFormatter:
-    def __call__(self, profiles: Iterable[_QuotaProfileView]) -> Table:
-        table = Table(box=box.MINIMAL_HEAVY_HEAD)
-        for heading in ("ID", "Name", "Cluster", "Version", "Status", "Quotas"):
+    def __call__(
+        self, profiles: Iterable[_QuotaProfileView], default: _ClusterQuotaDefault
+    ) -> Table:
+        table = Table(
+            title="Quota Profiles", title_justify="left", box=box.MINIMAL_HEAVY_HEAD
+        )
+        for heading in ("ID", "Name", "Cluster", "Version", "Status"):
             table.add_column(heading, overflow="fold")
+        table.add_column(Text(f"Default ({default.cluster_name})"), overflow="fold")
+        table.add_column("Quotas", overflow="fold")
         for profile in profiles:
             table.add_row(
                 Text(str(profile.id)),
                 Text(profile.name),
-                Text(profile.cluster_name or "Global"),
+                Text(profile.cluster_name or ""),
                 str(profile.version),
                 profile.status,
+                "*" if profile.id == default.profile_id else "",
                 Text(_quota_summary(profile)),
             )
         return table
@@ -55,14 +63,14 @@ class QuotaProfileFormatter:
             "Field",
             "Value",
             box=box.MINIMAL_HEAVY_HEAD,
-            title="Profile",
+            title="Quota Profile",
             title_justify="left",
             title_style="bold",
         )
         fields = (
             ("ID", str(profile.id)),
             ("Name", profile.name),
-            ("Cluster", profile.cluster_name or "Global"),
+            ("Cluster", profile.cluster_name or ""),
             ("Version", str(profile.version)),
             ("Status", profile.status),
             ("Created", profile.created_at.isoformat()),
@@ -77,7 +85,7 @@ class QuotaProfileFormatter:
             metadata.add_row(label, Text(value, overflow="fold"))
         quotas = Table(
             box=box.MINIMAL_HEAVY_HEAD,
-            title="Quota definitions",
+            title="Quota Definitions",
             title_justify="left",
             title_style="bold",
         )
@@ -103,7 +111,7 @@ class QuotaProfileFormatter:
             "Empty selectors",
             "Incompatible SKU IDs",
             box=box.MINIMAL_HEAVY_HEAD,
-            title="SKU matches",
+            title="SKU Matches",
             title_justify="left",
             title_style="bold",
         )
@@ -128,7 +136,11 @@ class QuotaProfileAuditFormatter:
         )
 
     def __call__(self, entries: Iterable[_QuotaProfileAudit]) -> Table:
-        table = Table(box=box.MINIMAL_HEAVY_HEAD)
+        table = Table(
+            title="Quota Profile Audit",
+            title_justify="left",
+            box=box.MINIMAL_HEAVY_HEAD,
+        )
         for heading in ("ID", "Time", "Actor", "Action", "Before", "After"):
             table.add_column(heading, overflow="fold")
         for entry in entries:

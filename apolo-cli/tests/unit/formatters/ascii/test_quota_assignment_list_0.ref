@@ -1,0 +1,8 @@
+Quota Profile Assignments                                                                                                                                    
+                          ╷                         ╷          ╷                                                                ╷                            
+  Cluster                 │ Organization            │ Revision │ Effective profile                                              │ Next transition            
+╺━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  dev[bold]literal[/bold] │ org[bold]literal[/bold] │ 2        │ cpu[bold]literal[/bold] (00000000-0000-0000-0000-000000000456) │ 2027-01-01T00:00:00+00:00  
+  dev                     │ unassigned              │ 0        │ —                                                              │ —                          
+  other                   │ org                     │ 1        │ cpu[bold]literal[/bold] (00000000-0000-0000-0000-000000000456) │ —                          
+                          ╵                         ╵          ╵                                                                ╵

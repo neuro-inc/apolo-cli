@@ -76,7 +76,10 @@ def test_get_sku(run_cli: _RunCli, sku: _ClusterSKU, option: list[str]) -> None:
     if option == ["--definition"]:
         assert json.loads(capture.out) == DEFINITION
     elif option == ["-o", "json"]:
-        assert json.loads(capture.out) == sku.model_dump(mode="json")
+        assert json.loads(capture.out) == {
+            "definition": DEFINITION,
+            "status": {"id": str(SKU_ID), "cluster_name": "dev"},
+        }
     else:
         assert "Field" in capture.out
         assert "CPU allocation" in capture.out
@@ -203,3 +206,148 @@ def test_current_cluster(
         capture = run_cli(args)
     assert capture.code == 0, capture.err
     method.assert_awaited_once_with(*expected)
+
+
+@pytest.mark.parametrize("output", ["pretty", "json"])
+@pytest.mark.parametrize("cluster", [None, "dev"])
+def test_preview_selector(
+    run_cli: _RunCli, sku: _ClusterSKU, output: str, cluster: str | None
+) -> None:
+    other = sku.model_copy(update={"id": UUID(int=2), "tier": "gpu"})
+    args = [
+        "admin",
+        "skus",
+        "get",
+        "--service",
+        "compute",
+        "--tier",
+        "default",
+        "--metric",
+        "cpu",
+        "--internal-metric",
+        "millicpu",
+        "-o",
+        output,
+    ]
+    if cluster is not None:
+        args += ["--cluster", cluster]
+    with (
+        mock.patch.object(
+            _Admin, "list_cluster_skus", return_value=[other, sku]
+        ) as listing,
+        mock.patch.object(_Admin, "get_cluster_sku") as get,
+    ):
+        cap = run_cli(args)
+    assert cap.code == 0, cap.err
+    listing.assert_awaited_once_with(cluster or "default")
+    get.assert_not_awaited()
+    if output == "json":
+        assert json.loads(cap.out) == [
+            {
+                "definition": DEFINITION,
+                "status": {"id": str(SKU_ID), "cluster_name": "dev"},
+            }
+        ]
+    else:
+        assert "Cluster SKUs" in cap.out
+        assert str(sku.id) in cap.out
+        assert str(other.id) not in cap.out
+
+
+@pytest.mark.parametrize("metric", ["ram", "CPU", "c*", "count"])
+def test_preview_no_matches(run_cli: _RunCli, sku: _ClusterSKU, metric: str) -> None:
+    with mock.patch.object(_Admin, "list_cluster_skus", return_value=[sku]):
+        cap = run_cli(["admin", "skus", "get", "--metric", metric, "-o", "json"])
+    assert cap.code == 0, cap.err
+    assert json.loads(cap.out) == []
+
+
+def test_preview_cluster_selector(run_cli: _RunCli, sku: _ClusterSKU) -> None:
+    with mock.patch.object(_Admin, "list_cluster_skus", return_value=[sku]) as method:
+        cap = run_cli(["admin", "skus", "get", "--cluster", "dev", "-o", "json"])
+    assert cap.code == 0, cap.err
+    assert json.loads(cap.out) == [
+        {
+            "definition": DEFINITION,
+            "status": {"id": str(SKU_ID), "cluster_name": "dev"},
+        }
+    ]
+    method.assert_awaited_once_with("dev")
+
+
+def test_preview_quiet(run_cli: _RunCli, sku: _ClusterSKU) -> None:
+    with mock.patch.object(_Admin, "list_cluster_skus", return_value=[sku]):
+        cap = run_cli(["-q", "admin", "skus", "get", "--metric", "cpu"])
+    assert cap.code == 0, cap.err
+    assert cap.out.strip() == str(sku.id)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        [],
+        ["--service", "unknown"],
+        ["--metric", ""],
+        ["--tier", " "],
+        ["--internal-metric", "x" * 257],
+        [str(SKU_ID), "--metric", "cpu"],
+        ["--metric", "cpu", "--definition"],
+    ],
+)
+def test_invalid_selector_not_sent(run_cli: _RunCli, options: list[str]) -> None:
+    with (
+        mock.patch.object(_Admin, "list_cluster_skus") as listing,
+        mock.patch.object(_Admin, "get_cluster_sku") as get,
+    ):
+        cap = run_cli(["admin", "skus", "get", *options])
+    assert cap.code != 0
+    listing.assert_not_awaited()
+    get.assert_not_awaited()
+
+
+def test_preview_permission_failure(run_cli: _RunCli) -> None:
+    with mock.patch.object(
+        _Admin, "list_cluster_skus", side_effect=AuthorizationError("Not allowed")
+    ):
+        cap = run_cli(["admin", "skus", "get", "--metric", "cpu"])
+    assert cap.code != 0
+    assert "Not allowed" in cap.err
+    assert "Cluster SKUs" not in cap.out
+
+
+@pytest.mark.parametrize("action", ["create", "update"])
+@pytest.mark.parametrize("preview", [False, True])
+@pytest.mark.parametrize("description", [None, "CPU allocation"])
+def test_sku_json_definition_round_trip(
+    run_cli: _RunCli,
+    tmp_path: Path,
+    sku: _ClusterSKU,
+    action: str,
+    preview: bool,
+    description: str | None,
+) -> None:
+    sku = sku.model_copy(update={"description": description})
+    method_name = "list_cluster_skus" if preview else "get_cluster_sku"
+    query = ["--metric", "cpu"] if preview else [str(sku.id)]
+    with mock.patch.object(_Admin, method_name, return_value=[sku] if preview else sku):
+        cap = run_cli(
+            ["admin", "skus", "get", *query, "--cluster", "dev", "-o", "json"]
+        )
+    assert cap.code == 0, cap.err
+    result = json.loads(cap.out)
+    exported = result[0] if preview else result
+    assert set(exported) == {"definition", "status"}
+    assert exported["status"] == {"id": str(sku.id), "cluster_name": "dev"}
+    definition = _SKUDefinition.model_validate(exported["definition"])
+    assert definition == sku.as_definition()
+    file = tmp_path / "sku.json"
+    file.write_text(json.dumps(exported["definition"]))
+    args = ["admin", "skus", action, "--cluster", "dev"]
+    if action == "update":
+        args.append(str(sku.id))
+    with mock.patch.object(_Admin, f"{action}_cluster_sku", return_value=sku) as method:
+        cap = run_cli([*args, str(file)])
+    assert cap.code == 0, cap.err
+    method.assert_awaited_once_with(
+        "dev", *([sku.id] if action == "update" else []), definition
+    )
