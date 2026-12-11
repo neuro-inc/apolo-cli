@@ -6,8 +6,7 @@ from decimal import Decimal
 
 import click
 from rich import box
-from rich.console import Group as RichGroup
-from rich.console import RenderableType
+from rich.console import Group as RichGroup, RenderableType
 from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
