@@ -1,4 +1,5 @@
-╷      ╷         ╷         ╷        ╷         
-  ID │ Name │ Cluster │ Version │ Status │ Quotas  
-╺━━━━┿━━━━━━┿━━━━━━━━━┿━━━━━━━━━┿━━━━━━━━┿━━━━━━━━╸
-     ╵      ╵         ╵         ╵        ╵
+Quota Profiles                                                     
+     ╷      ╷         ╷         ╷        ╷               ╷         
+  ID │ Name │ Cluster │ Version │ Status │ Default (dev) │ Quotas  
+╺━━━━┿━━━━━━┿━━━━━━━━━┿━━━━━━━━━┿━━━━━━━━┿━━━━━━━━━━━━━━━┿━━━━━━━━╸
+     ╵      ╵         ╵         ╵        ╵               ╵

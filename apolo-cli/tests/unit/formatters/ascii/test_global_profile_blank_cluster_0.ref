@@ -1,0 +1,36 @@
+Quota Profiles                                                                                                                                          
+                                       ╷                         ╷         ╷         ╷        ╷               ╷                                         
+  ID                                   │ Name                    │ Cluster │ Version │ Status │ Default (dev) │ Quotas                                  
+╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━┿━━━━━━━━━┿━━━━━━━━┿━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  00000000-0000-0000-0000-000000000456 │ cpu[bold]literal[/bold] │         │ 2       │ draft  │               │ cpu: 4.000000000000000001 count (hard)  
+                                       │                         │         │         │        │               │ ram: 16 gib (soft)                      
+                                       ╵                         ╵         ╵         ╵        ╵               ╵                                         
+Quota Profile                                       
+            ╷                                       
+  Field     │ Value                                 
+╺━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  ID        │ 00000000-0000-0000-0000-000000000456  
+  Name      │ cpu[bold]literal[/bold]               
+  Cluster   │                                       
+  Version   │ 2                                     
+  Status    │ draft                                 
+  Created   │ 2026-12-03T00:00:00+00:00             
+  Updated   │ 2026-12-03T00:00:00+00:00             
+  Confirmed │ —                                     
+  Source    │ —                                     
+            ╵                                       
+Quota Definitions                                                                                                   
+        ╷                      ╷       ╷      ╷                                ╷                                    
+  Quota │ Limit                │ Unit  │ Mode │ Selectors                      │ Window                             
+╺━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━┿━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  cpu   │ 4.000000000000000001 │ count │ hard │ service=compute AND metric=cpu │ —                                  
+  ram   │ 16                   │ gib   │ soft │ metric=ram                     │ fixed: 86400s                      
+        │                      │       │      │                                │ Anchor: 2026-12-03T00:00:00+00:00  
+        ╵                      ╵       ╵      ╵                                ╵                                    
+SKU Matches                                                                                              
+        ╷                                      ╷                 ╷                                       
+  Quota │ Matching SKU IDs                     │ Empty selectors │ Incompatible SKU IDs                  
+╺━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  cpu   │ 00000000-0000-0000-0000-000000000123 │ —               │ —                                     
+  ram   │ 00000000-0000-0000-0000-000000000123 │ 1               │ 00000000-0000-0000-0000-000000000123  
+        ╵                                      ╵                 ╵

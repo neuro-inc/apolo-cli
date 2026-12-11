@@ -8,34 +8,44 @@ import aiohttp
 from multidict import CIMultiDict
 from neuro_admin_client import (
     AdminClientBase,
+    BackfillQuotaSchedulesRequest as _BackfillQuotaSchedulesRequest,
+    Balance as _Balance,
+    Cluster as _Cluster,
+    ClusterQuotaDefault as _ClusterQuotaDefault,
+    ClusterSKU as _ClusterSKU,
+    ClusterUser as _ClusterUser,
+    ClusterUserRoleType as _ClusterUserRoleType,
+    ClusterUserWithInfo as _ClusterUserWithInfo,
+    Org as _Org,
+    OrgCluster as _OrgCluster,
+    OrgUser as _OrgUser,
+    OrgUserRoleType as _OrgUserRoleType,
+    OrgUserWithInfo as _OrgUserWithInfo,
+    ProfileDefinition as _ProfileDefinition,
+    ProfileQuota as _ProfileQuota,
+    Project as _Project,
+    ProjectUser as _ProjectUser,
+    ProjectUserRoleType as _ProjectUserRoleType,
+    ProjectUserWithInfo as _ProjectUserWithInfo,
+    Quota as _Quota,
+    QuotaAssignment as _QuotaAssignment,
+    QuotaAssignmentChange as _QuotaAssignmentChange,
+    QuotaBackfillResult as _QuotaBackfillResult,
+    QuotaPolicyAudit as _QuotaPolicyAudit,
+    QuotaPreview as _QuotaPreview,
+    QuotaProfile as _QuotaProfile,
+    QuotaProfileAudit as _QuotaProfileAudit,
+    QuotaProfileView as _QuotaProfileView,
+    QuotaSchedule as _QuotaSchedule,
+    QuotaScheduleView as _QuotaScheduleView,
+    QuotaWindow as _QuotaWindow,
+    ReplaceQuotaScheduleRequest as _ReplaceQuotaScheduleRequest,
+    SetClusterQuotaDefaultRequest as _SetClusterQuotaDefaultRequest,
+    SKUDefinition as _SKUDefinition,
+    SKUMetric as _SKUMetric,
+    SKUSelector as _SKUSelector,
+    UserInfo as _UserInfo,
 )
-from neuro_admin_client import Balance as _Balance
-from neuro_admin_client import Cluster as _Cluster
-from neuro_admin_client import ClusterSKU as _ClusterSKU
-from neuro_admin_client import ClusterUser as _ClusterUser
-from neuro_admin_client import ClusterUserRoleType as _ClusterUserRoleType
-from neuro_admin_client import ClusterUserWithInfo as _ClusterUserWithInfo
-from neuro_admin_client import Org as _Org
-from neuro_admin_client import OrgCluster as _OrgCluster
-from neuro_admin_client import OrgUser as _OrgUser
-from neuro_admin_client import OrgUserRoleType as _OrgUserRoleType
-from neuro_admin_client import OrgUserWithInfo as _OrgUserWithInfo
-from neuro_admin_client import ProfileDefinition as _ProfileDefinition
-from neuro_admin_client import ProfileQuota as _ProfileQuota
-from neuro_admin_client import Project as _Project
-from neuro_admin_client import ProjectUser as _ProjectUser
-from neuro_admin_client import ProjectUserRoleType as _ProjectUserRoleType
-from neuro_admin_client import ProjectUserWithInfo as _ProjectUserWithInfo
-from neuro_admin_client import Quota as _Quota
-from neuro_admin_client import QuotaPreview as _QuotaPreview
-from neuro_admin_client import QuotaProfile as _QuotaProfile
-from neuro_admin_client import QuotaProfileAudit as _QuotaProfileAudit
-from neuro_admin_client import QuotaProfileView as _QuotaProfileView
-from neuro_admin_client import QuotaWindow as _QuotaWindow
-from neuro_admin_client import SKUDefinition as _SKUDefinition
-from neuro_admin_client import SKUMetric as _SKUMetric
-from neuro_admin_client import SKUSelector as _SKUSelector
-from neuro_admin_client import UserInfo as _UserInfo
 from yarl import URL, Query
 
 from ._config import Config
@@ -48,8 +58,10 @@ from ._utils import NoPublicConstructor
 
 __all__ = [
     "_Admin",
+    "_BackfillQuotaSchedulesRequest",
     "_Balance",
     "_Cluster",
+    "_ClusterQuotaDefault",
     "_ClusterSKU",
     "_ClusterUser",
     "_ClusterUserRoleType",
@@ -66,14 +78,22 @@ __all__ = [
     "_ProjectUserRoleType",
     "_ProjectUserWithInfo",
     "_Quota",
+    "_QuotaAssignment",
+    "_QuotaAssignmentChange",
+    "_QuotaBackfillResult",
+    "_QuotaPolicyAudit",
     "_QuotaPreview",
     "_QuotaProfile",
     "_QuotaProfileAudit",
     "_QuotaProfileView",
+    "_QuotaSchedule",
+    "_QuotaScheduleView",
     "_QuotaWindow",
+    "_ReplaceQuotaScheduleRequest",
     "_SKUDefinition",
     "_SKUMetric",
     "_SKUSelector",
+    "_SetClusterQuotaDefaultRequest",
     "_UserInfo",
 ]
 

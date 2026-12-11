@@ -1,4 +1,5 @@
-╷                           ╷                           ╷        ╷                                        ╷        
+Quota Profile Audit                                                                                                     
+     ╷                           ╷                           ╷        ╷                                        ╷        
   ID │ Time                      │ Actor                     │ Action │ Before                                 │ After  
 ╺━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━╸
   1  │ 2026-12-03T00:00:00+00:00 │ admin[bold]literal[/bold] │ delete │ cpu[bold]literal[/bold] v2 (draft)     │ —      

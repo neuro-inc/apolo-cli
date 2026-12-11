@@ -14,6 +14,7 @@ from .formatters.quota_profiles import (
     QuotaProfileFormatter,
     QuotaProfilesFormatter,
 )
+from .quota_assignments import quota_assignments, quota_default
 from .root import Root
 from .utils import alias, argument, group, option
 
@@ -56,13 +57,16 @@ def _warn_profile(root: Root, profile: _QuotaProfileView) -> None:
 
 @group()
 def quota_profiles() -> None:
-    """Manage quota profiles and their quotas.
+    """Manage quota profiles and assignments.
 
     These commands require system administration permissions. Profiles contain
     quota definitions. Creating or confirming a profile does not assign it to
     an organization or enforce its limits.
 
-    Commands show tables by default; use --output json for complete API responses.
+    Use defaults for cluster defaults and assignments for organization schedules.
+
+    Commands show tables by default; use --output json for structured data.
+    Get separates editable definition fields from status metadata in JSON output.
     Create and update accept a definition file, or '-' for
     stdin. Limits must be decimal strings. Update replaces the entire draft.
     Confirmed profiles are immutable; duplicate a profile to change its quotas.
@@ -79,7 +83,11 @@ def quota_profiles() -> None:
     help="Output format. JSON includes the complete API response.",
 )
 async def list_profiles(root: Root, output: str) -> None:
-    """List profiles with SKU previews."""
+    """List profiles with SKU previews.
+
+    The table marks the current CLI cluster's default profile. This marker is
+    the cluster default for future joins, not an organization's active assignment.
+    """
     profiles = await root.client._admin.list_quota_profiles()
     if output == "json":
         click.echo(json.dumps([p.model_dump(mode="json") for p in profiles], indent=2))
@@ -87,8 +95,11 @@ async def list_profiles(root: Root, output: str) -> None:
         for profile in profiles:
             click.echo(str(profile.id))
     else:
+        default = await root.client._admin.get_cluster_quota_default(
+            root.client.config.cluster_name
+        )
         with root.pager():
-            root.print(QuotaProfilesFormatter()(profiles))
+            root.print(QuotaProfilesFormatter()(profiles, default))
     for profile in profiles:
         _warn_profile(root, profile)
 
@@ -104,17 +115,39 @@ async def list_profiles(root: Root, output: str) -> None:
     type=click.Choice(["pretty", "json"]),
     default="pretty",
     show_default=True,
-    help="Output format. JSON includes the complete API response.",
+    help="Output format.",
 )
 async def get_profile(
     root: Root, profile_id: UUID, definition: bool, output: str
 ) -> None:
-    """Get a profile or export its definition."""
+    """Get a profile or export its definition.
+
+    JSON output contains definition and status objects. Definition contains the
+    editable name, cluster scope, and quotas. Status contains the ID, version,
+    lifecycle status, timestamps, source ID, and SKU previews.
+    Extract definition for create or update, or use --definition to export it
+    directly. Confirmed profiles must be duplicated before editing.
+    """
     if definition and output == "json":
         raise click.UsageError("Use either --definition or --output json.")
     profile = await root.client._admin.get_quota_profile(profile_id)
     if definition:
         click.echo(profile.as_definition().model_dump_json(indent=2, exclude_none=True))
+    elif output == "json":
+        click.echo(
+            json.dumps(
+                {
+                    "definition": profile.as_definition().model_dump(
+                        mode="json", exclude_none=True
+                    ),
+                    "status": profile.model_dump(
+                        mode="json", exclude=set(_ProfileDefinition.model_fields)
+                    ),
+                },
+                indent=2,
+            )
+        )
+        _warn_profile(root, profile)
     else:
         _print_profile(root, profile, output)
 
@@ -227,3 +260,6 @@ async def audit_profile(root: Root, profile_id: UUID, output: str) -> None:
 
 quota_profiles.add_command(alias(list_profiles, "ls", deprecated=False))
 quota_profiles.add_command(alias(delete_profile, "rm", deprecated=False))
+
+quota_profiles.add_command(quota_assignments)
+quota_profiles.add_command(quota_default)
