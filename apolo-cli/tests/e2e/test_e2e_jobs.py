@@ -20,8 +20,7 @@ from aiohttp.test_utils import unused_port
 from re_assert import Matches
 from yarl import URL
 
-from apolo_sdk import Container, JobStatus, RemoteImage, Resources
-from apolo_sdk import get as api_get
+from apolo_sdk import Container, JobStatus, RemoteImage, Resources, get as api_get
 
 from tests.e2e import make_image_name
 from tests.e2e.conftest import Helper
