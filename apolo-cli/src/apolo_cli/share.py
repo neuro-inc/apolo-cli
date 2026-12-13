@@ -34,7 +34,8 @@ def acl() -> None:
 @argument("uri")
 @argument("user")
 @argument("permission", type=click.Choice(["read", "write", "manage"]))
-async def grant(root: Root, uri: str, user: str, permission: str) -> None:
+@option("--admin", is_flag=True, help="Write the Storage ACL to Admin.")
+async def grant(root: Root, uri: str, user: str, permission: str, admin: bool) -> None:
     """
     Shares resource with another user.
 
@@ -55,7 +56,9 @@ async def grant(root: Root, uri: str, user: str, permission: str) -> None:
         permission_obj = Permission(uri=uri_obj, action=action_obj)
         log.info(f"Using resource '{permission_obj.uri}'")
 
-        actual_permission = await root.client.users.share(user, permission_obj)
+        actual_permission = await root.client.users.share(
+            user, permission_obj, admin=admin
+        )
 
         if actual_permission != permission_obj:
             log.warning(
@@ -72,7 +75,8 @@ async def grant(root: Root, uri: str, user: str, permission: str) -> None:
 @command()
 @argument("uri")
 @argument("user")
-async def revoke(root: Root, uri: str, user: str) -> None:
+@option("--admin", is_flag=True, help="Write the Storage ACL to Admin.")
+async def revoke(root: Root, uri: str, user: str, admin: bool) -> None:
     """
     Revoke previously shared resource access.
 
@@ -93,7 +97,7 @@ async def revoke(root: Root, uri: str, user: str) -> None:
         uri_obj = parse_resource_for_sharing(uri, root)
         log.info(f"Using resource '{uri_obj}'")
 
-        await root.client.users.revoke(user, uri_obj)
+        await root.client.users.revoke(user, uri_obj, admin=admin)
 
     except ValueError as e:
         raise ValueError(f"Could not unshare resource '{uri}': {e}") from e
@@ -114,12 +118,14 @@ async def revoke(root: Root, uri: str, user: str) -> None:
     help="Output the resources shared by the user.",
 )
 @option("--full-uri", is_flag=True, help="Output full URI.")
+@option("--admin", is_flag=True, help="List Storage permissions from Admin.")
 async def ls(
     root: Root,
     uri: str | None,
     username: str | None,
     shared: bool,
     full_uri: bool,
+    admin: bool,
 ) -> None:
     """
     List shared resources.
@@ -159,7 +165,7 @@ async def ls(
 
         with root.status("Fetching permissions"):
             permissions = await root.client.users.get_acl(
-                username, scheme=None, uri=uri_obj
+                username, scheme=None, uri=uri_obj, admin=admin
             )
         for p in sorted(permissions, key=_permission_key):
             table.add_row(uri_fmtr(p.uri), _fmt_action(p.action))
@@ -173,7 +179,7 @@ async def ls(
 
         with root.status("Fetching shares"):
             shares = await root.client.users.get_shares(
-                username, scheme=None, uri=uri_obj
+                username, scheme=None, uri=uri_obj, admin=admin
             )
         for share in sorted(shares, key=_shared_permission_key):
             table.add_row(
