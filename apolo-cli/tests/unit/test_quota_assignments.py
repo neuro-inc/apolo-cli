@@ -1,5 +1,7 @@
+import asyncio
 import json
 from collections.abc import Callable
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 from uuid import UUID
@@ -11,13 +13,14 @@ from apolo_sdk import (
     IllegalArgumentError,
     _Admin,
     _BackfillQuotaSchedulesRequest,
-    _Balance,
     _Cluster,
     _ClusterQuotaDefault,
     _ClusterUserRoleType,
-    _OrgCluster,
     _Quota,
     _QuotaAssignmentChange,
+    _QuotaAssignmentPage,
+    _QuotaAssignmentPair,
+    _QuotaAssignmentSummary,
     _QuotaBackfillResult,
     _QuotaPolicyAudit,
     _QuotaScheduleView,
@@ -76,41 +79,22 @@ def test_assignment_list_filters(
     cluster_args: list[str],
     selected_clusters: list[str],
 ) -> None:
-    memberships = [
-        _OrgCluster(
-            cluster_name=cluster, org_name=org, balance=_Balance(), quota=_Quota()
-        )
-        for cluster, org in (
-            ("other", "team"),
-            ("default", "team"),
-            ("other", "extra"),
-            ("default", "org"),
-        )
-    ]
-    clusters = [
-        _Cluster(
-            name=name,
-            default_credits=None,
-            default_quota=_Quota(),
-            default_role=_ClusterUserRoleType.USER,
-        )
-        for name in ("other", "default")
-    ]
-
-    async def list_memberships(cluster_name: str) -> list[_OrgCluster]:
-        return [item for item in memberships if item.cluster_name == cluster_name]
-
-    async def get_schedule(cluster_name: str, org_name: str) -> _QuotaScheduleView:
-        return _QuotaScheduleView(cluster_name=cluster_name, org_name=org_name)
-
+    expected = []
+    for cluster, org in (
+        ("other", "extra"),
+        ("default", "org"),
+        ("default", "team"),
+        ("other", "team"),
+    ):
+        if cluster in selected_clusters and org in selected_orgs:
+            expected.append(_QuotaAssignmentSummary(cluster_name=cluster, org_name=org))
     with (
-        mock.patch.object(_Admin, "list_clusters", return_value=clusters) as listing,
+        mock.patch.object(_Admin, "list_clusters") as clusters,
+        mock.patch.object(_Admin, "list_org_clusters") as memberships,
+        mock.patch.object(_Admin, "get_org_quota_schedule") as schedule,
         mock.patch.object(
-            _Admin, "list_org_clusters", side_effect=list_memberships
-        ) as membership_listing,
-        mock.patch.object(
-            _Admin, "get_org_quota_schedule", side_effect=get_schedule
-        ) as method,
+            _Admin, "list_quota_assignments", return_value=_page(*expected)
+        ) as listing,
     ):
         cap = run_cli(
             [
@@ -125,51 +109,53 @@ def test_assignment_list_filters(
             ]
         )
     assert cap.code == 0, cap.err
-    if "--all-clusters" in cluster_args:
-        listing.assert_awaited_once_with()
-    else:
-        listing.assert_not_awaited()
-    assert membership_listing.await_args_list == [
-        mock.call(name) for name in selected_clusters
-    ]
-    expected = []
-    expected_calls = []
-    for cluster, org in (
-        ("default", "org"),
-        ("default", "team"),
-        ("other", "extra"),
-        ("other", "team"),
-    ):
-        if cluster in selected_clusters and org in selected_orgs:
-            expected.append(
-                _QuotaScheduleView(cluster_name=cluster, org_name=org).model_dump(
-                    mode="json"
-                )
-            )
-            expected_calls.append(mock.call(cluster, org))
-    assert json.loads(cap.out) == expected
-    assert method.await_args_list == expected_calls
+    clusters.assert_not_awaited()
+    memberships.assert_not_awaited()
+    schedule.assert_not_awaited()
+    listing.assert_awaited_once_with(
+        cluster_names=(
+            () if "--all-clusters" in cluster_args else tuple(selected_clusters)
+        ),
+        org_names=() if "--all-orgs" in org_args else tuple(sorted(selected_orgs)),
+        next_pair=None,
+    )
+    assert json.loads(cap.out) == [item.model_dump(mode="json") for item in expected]
+
+
+def _page(
+    *items: _QuotaAssignmentSummary, next_pair: _QuotaAssignmentPair | None = None
+) -> _QuotaAssignmentPage:
+    return _QuotaAssignmentPage(
+        items=items,
+        next_pair=next_pair,
+        evaluated_at=datetime(2026, 12, 15, tzinfo=timezone.utc),
+    )
+
+
+SUMMARY = _QuotaAssignmentSummary(
+    cluster_name="default",
+    org_name="org",
+    revision=2,
+    next_transition=SCHEDULE.next_transition,
+)
 
 
 @pytest.mark.parametrize("command", ["list", "ls"])
 @pytest.mark.parametrize("output", ["pretty", "json", "quiet"])
 def test_assignment_list_output(run_cli: _RunCli, command: str, output: str) -> None:
-    membership = _OrgCluster(
-        cluster_name="default", org_name="org", balance=_Balance(), quota=_Quota()
-    )
     args = ["admin", "quota-profiles", "assignments", command]
     if output == "quiet":
         args.insert(0, "-q")
     else:
         args.extend(["-o", output])
-    with (
-        mock.patch.object(_Admin, "list_org_clusters", return_value=[membership]),
-        mock.patch.object(_Admin, "get_org_quota_schedule", return_value=SCHEDULE),
+    with mock.patch.object(
+        _Admin, "list_quota_assignments", return_value=_page(SUMMARY)
     ):
         cap = run_cli(args)
     assert cap.code == 0, cap.err
     if output == "json":
-        assert json.loads(cap.out) == [SCHEDULE.model_dump(mode="json")]
+        assert json.loads(cap.out) == [SUMMARY.model_dump(mode="json")]
+        assert "assignments" not in json.loads(cap.out)[0]
     elif output == "quiet":
         assert cap.out.strip() == "default/org"
     else:
@@ -193,28 +179,41 @@ def test_assignment_list_without_current_org(
         mock.patch.object(
             Config, "org_name", new_callable=mock.PropertyMock, return_value=None
         ),
-        mock.patch.object(_Admin, "list_org_clusters", return_value=[]) as listing,
-        mock.patch.object(_Admin, "get_org_quota_schedule") as method,
+        mock.patch.object(
+            _Admin, "list_quota_assignments", return_value=_page()
+        ) as listing,
     ):
         cap = run_cli(
             ["admin", "quota-profiles", "assignments", "ls", *org_args, "-o", "json"]
         )
-    method.assert_not_awaited()
     if org_args:
         assert cap.code == 0, cap.err
         assert json.loads(cap.out) == []
-        listing.assert_awaited_once_with("default")
+        listing.assert_awaited_once_with(
+            cluster_names=("default",),
+            org_names=() if "--all-orgs" in org_args else ("org",),
+            next_pair=None,
+        )
     else:
         assert cap.code != 0
         assert "No organization selected. Specify --org ORG." in cap.err
         listing.assert_not_awaited()
 
 
-def test_assignment_list_no_clusters(run_cli: _RunCli) -> None:
+def test_assignment_list_all_without_current_context(run_cli: _RunCli) -> None:
     with (
-        mock.patch.object(_Admin, "list_clusters", return_value=[]),
-        mock.patch.object(_Admin, "list_org_clusters") as listing,
-        mock.patch.object(_Admin, "get_org_quota_schedule") as method,
+        mock.patch.object(
+            Config, "org_name", new_callable=mock.PropertyMock, return_value=None
+        ),
+        mock.patch.object(
+            Config,
+            "cluster_name",
+            new_callable=mock.PropertyMock,
+            side_effect=AssertionError("No current cluster"),
+        ),
+        mock.patch.object(
+            _Admin, "list_quota_assignments", return_value=_page()
+        ) as listing,
     ):
         cap = run_cli(
             [
@@ -223,51 +222,54 @@ def test_assignment_list_no_clusters(run_cli: _RunCli) -> None:
                 "assignments",
                 "ls",
                 "--all-clusters",
+                "--all-orgs",
                 "-o",
                 "json",
             ]
         )
     assert cap.code == 0, cap.err
     assert json.loads(cap.out) == []
-    listing.assert_not_awaited()
-    method.assert_not_awaited()
+    listing.assert_awaited_once_with(cluster_names=(), org_names=(), next_pair=None)
 
 
-@pytest.mark.parametrize(
-    "failing_method", ["list_clusters", "list_org_clusters", "get_org_quota_schedule"]
-)
-def test_assignment_list_failure(run_cli: _RunCli, failing_method: str) -> None:
-    cluster = _Cluster(
-        name="default",
-        default_credits=None,
-        default_quota=_Quota(),
-        default_role=_ClusterUserRoleType.USER,
+@pytest.mark.parametrize("fail_second_page", [False, True])
+def test_assignment_list_pages(run_cli: _RunCli, fail_second_page: bool) -> None:
+    next_pair = _QuotaAssignmentPair(cluster_name="default", org_name="org")
+    next_item = _QuotaAssignmentSummary(cluster_name="default", org_name="team")
+    second = (
+        IllegalArgumentError("Lookup failed") if fail_second_page else _page(next_item)
     )
-    membership = _OrgCluster(
-        cluster_name="default", org_name="org", balance=_Balance(), quota=_Quota()
-    )
-    with (
-        mock.patch.object(_Admin, "list_clusters", return_value=[cluster]),
-        mock.patch.object(_Admin, "list_org_clusters", return_value=[membership]),
-        mock.patch.object(_Admin, "get_org_quota_schedule", return_value=SCHEDULE),
-        mock.patch.object(
-            _Admin, failing_method, side_effect=IllegalArgumentError("Lookup failed")
-        ),
-    ):
+    with mock.patch.object(
+        _Admin,
+        "list_quota_assignments",
+        side_effect=[_page(SUMMARY, next_pair=next_pair), second],
+    ) as listing:
         cap = run_cli(
-            [
-                "admin",
-                "quota-profiles",
-                "assignments",
-                "ls",
-                "--all-clusters",
-                "-o",
-                "json",
-            ]
+            ["admin", "quota-profiles", "assignments", "ls", "--all-orgs", "-o", "json"]
         )
+    assert listing.await_args_list == [
+        mock.call(cluster_names=("default",), org_names=(), next_pair=None),
+        mock.call(cluster_names=("default",), org_names=(), next_pair=next_pair),
+    ]
+    if fail_second_page:
+        assert cap.code != 0
+        assert "Lookup failed" in cap.err
+        assert not cap.out
+    else:
+        assert cap.code == 0, cap.err
+        assert [item["org_name"] for item in json.loads(cap.out)] == ["org", "team"]
+
+
+@pytest.mark.parametrize("filter_option", ["--org", "--cluster"])
+def test_assignment_list_filter_limit(run_cli: _RunCli, filter_option: str) -> None:
+    args = ["admin", "quota-profiles", "assignments", "ls"]
+    for number in range(101):
+        args.extend([filter_option, f"name-{number}"])
+    with mock.patch.object(_Admin, "list_quota_assignments") as listing:
+        cap = run_cli(args)
     assert cap.code != 0
-    assert "Lookup failed" in cap.err
-    assert not cap.out
+    assert "at most 100" in cap.err
+    listing.assert_not_awaited()
 
 
 @pytest.mark.parametrize("command", ["list", "ls"])
@@ -448,9 +450,11 @@ def test_schedule(run_cli: _RunCli, action: str, output: str) -> None:
     method_name = (
         "get_org_quota_schedule" if action == "get" else "replace_org_quota_schedule"
     )
-    args = ["admin", "quota-profiles", "assignments", action, "--org", "org"]
+    args = ["admin", "quota-profiles", "assignments", action]
     if action == "set":
-        args += [str(PROFILE_ID), "--expected-revision", "1"]
+        args += ["org", str(PROFILE_ID), "--expected-revision", "1"]
+    else:
+        args += ["--org", "org"]
     with mock.patch.object(_Admin, method_name, return_value=SCHEDULE) as method:
         cap = run_cli(args + ["-o", output])
     assert cap.code == 0, cap.err
@@ -474,6 +478,70 @@ def test_schedule(run_cli: _RunCli, action: str, output: str) -> None:
         assert "Effective profile" in cap.out
         assert "Next transition" in cap.out
         assert "Starts at" in cap.out
+
+
+@pytest.mark.parametrize("current_org", [None, "current-org"])
+def test_set_schedule_explicit_org(run_cli: _RunCli, current_org: str | None) -> None:
+    with (
+        mock.patch.object(
+            Config, "org_name", new_callable=mock.PropertyMock, return_value=current_org
+        ),
+        mock.patch.object(
+            _Admin, "replace_org_quota_schedule", return_value=SCHEDULE
+        ) as method,
+    ):
+        cap = run_cli(
+            [
+                "admin",
+                "quota-profiles",
+                "assignments",
+                "set",
+                "chosen-org",
+                str(PROFILE_ID),
+                "--cluster",
+                "other",
+                "--expected-revision",
+                "0",
+            ]
+        )
+    assert cap.code == 0, cap.err
+    method.assert_awaited_once_with(
+        "other",
+        "chosen-org",
+        _ReplaceQuotaScheduleRequest(
+            expected_revision=0,
+            assignments=(_QuotaAssignmentChange(profile_id=PROFILE_ID),),
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("args", "error"),
+    [
+        ([], "Missing argument 'ORG_NAME'"),
+        ([str(PROFILE_ID)], "Missing argument 'PROFILE_ID'"),
+        ([str(PROFILE_ID), "chosen-org"], "not a valid UUID"),
+        (["--org", "chosen-org", str(PROFILE_ID)], "No such option '--org'"),
+    ],
+)
+def test_set_schedule_requires_org_then_profile(
+    run_cli: _RunCli, args: list[str], error: str
+) -> None:
+    with mock.patch.object(_Admin, "replace_org_quota_schedule") as method:
+        cap = run_cli(
+            [
+                "admin",
+                "quota-profiles",
+                "assignments",
+                "set",
+                *args,
+                "--expected-revision",
+                "0",
+            ]
+        )
+    assert cap.code != 0
+    assert error in cap.err
+    method.assert_not_awaited()
 
 
 def test_replace_schedule_file(run_cli: _RunCli, tmp_path: Path) -> None:
@@ -577,8 +645,11 @@ def test_audit_page(
     if output == "json":
         assert json.loads(cap.out) == [entry.model_dump(mode="json")]
     else:
+        assert "Quota Policy Audit" in cap.out
         assert "Before" in cap.out
         assert "After" in cap.out
+        assert "revision:" in cap.out
+        assert "profile_id:" in cap.out
         assert "[bold]user[/bold]" in cap.out
 
 
@@ -612,7 +683,7 @@ def test_revision_required(run_cli: _RunCli) -> None:
     method.assert_not_awaited()
 
 
-@pytest.mark.parametrize("action", ["get", "set", "replace", "audit"])
+@pytest.mark.parametrize("action", ["get", "replace", "audit"])
 @pytest.mark.parametrize("explicit_org", [None, "chosen-org"])
 @pytest.mark.parametrize("current_org", [None, "current-org"])
 def test_assignment_organization_scope(
@@ -624,16 +695,13 @@ def test_assignment_organization_scope(
 ) -> None:
     method_name = {
         "get": "get_org_quota_schedule",
-        "set": "replace_org_quota_schedule",
         "replace": "replace_org_quota_schedule",
         "audit": "get_org_quota_schedule_audit",
     }[action]
     args = ["admin", "quota-profiles", "assignments", action]
     if explicit_org is not None:
         args += ["--org", explicit_org]
-    if action == "set":
-        args += [str(PROFILE_ID), "--expected-revision", "0"]
-    elif action == "replace":
+    if action == "replace":
         file = tmp_path / "schedule.json"
         file.write_text(
             _ReplaceQuotaScheduleRequest(
@@ -661,3 +729,46 @@ def test_assignment_organization_scope(
         assert method.await_count == 1
         assert method.await_args is not None
         assert method.await_args.args[:2] == ("default", selected_org)
+
+
+def test_default_list_bounded_concurrency(run_cli: _RunCli) -> None:
+    active = 0
+    maximum_active = 0
+    names = [f"org-{i:02}" for i in range(25)]
+
+    async def get_default(cluster_name: str) -> _ClusterQuotaDefault:
+        nonlocal active, maximum_active
+        active += 1
+        maximum_active = max(maximum_active, active)
+        await asyncio.sleep(0)
+        active -= 1
+        return _ClusterQuotaDefault(cluster_name=cluster_name)
+
+    clusters = [
+        _Cluster(
+            name=name,
+            default_credits=None,
+            default_quota=_Quota(),
+            default_role=_ClusterUserRoleType.USER,
+        )
+        for name in reversed(names)
+    ]
+    with (
+        mock.patch.object(_Admin, "list_clusters", return_value=clusters),
+        mock.patch.object(_Admin, "get_cluster_quota_default", side_effect=get_default),
+    ):
+        cap = run_cli(
+            [
+                "admin",
+                "quota-profiles",
+                "defaults",
+                "ls",
+                "--all-clusters",
+                "-o",
+                "json",
+            ]
+        )
+    assert cap.code == 0, cap.err
+    assert 1 < maximum_active <= 10
+    assert active == 0
+    assert [item["cluster_name"] for item in json.loads(cap.out)] == names

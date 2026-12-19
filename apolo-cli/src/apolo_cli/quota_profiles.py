@@ -5,9 +5,18 @@ from typing import TextIO
 from uuid import UUID
 
 import click
+from aiohttp import ClientError as AiohttpClientError
 from pydantic import ValidationError
 
-from apolo_sdk import _ProfileDefinition, _QuotaProfileView
+from apolo_sdk import (
+    BadGateway,
+    ClientError,
+    IllegalArgumentError,
+    ResourceNotFound,
+    ServerNotAvailable,
+    _ProfileDefinition,
+    _QuotaProfileView,
+)
 
 from .formatters.quota_profiles import (
     QuotaProfileAuditFormatter,
@@ -59,7 +68,7 @@ def _warn_profile(root: Root, profile: _QuotaProfileView) -> None:
 def quota_profiles() -> None:
     """Manage quota profiles and assignments.
 
-    These commands require system administration permissions. Profiles contain
+    Profile management requires system administration permissions. Profiles contain
     quota definitions. Creating or confirming a profile does not assign it to
     an organization or enforce its limits.
 
@@ -95,9 +104,26 @@ async def list_profiles(root: Root, output: str) -> None:
         for profile in profiles:
             click.echo(str(profile.id))
     else:
-        default = await root.client._admin.get_cluster_quota_default(
-            root.client.config.cluster_name
-        )
+        default = None
+        if root.client.config.clusters:
+            try:
+                default = await root.client._admin.get_cluster_quota_default(
+                    root.client.config.cluster_name
+                )
+            except (
+                AiohttpClientError,
+                ClientError,
+                IllegalArgumentError,
+                ResourceNotFound,
+                ServerNotAvailable,
+                BadGateway,
+                OSError,
+                TimeoutError,
+            ):
+                click.echo(
+                    "Warning: could not read the cluster default; its marker is omitted.",
+                    err=True,
+                )
         with root.pager():
             root.print(QuotaProfilesFormatter()(profiles, default))
     for profile in profiles:

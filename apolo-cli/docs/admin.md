@@ -519,7 +519,7 @@ apolo admin quota-profiles [OPTIONS] COMMAND [ARGS]...
 
 Manage quota profiles and assignments.
 
-These commands require system
+Profile management requires system
 administration permissions. Profiles contain
 quota definitions. Creating or
 confirming a profile does not assign it to

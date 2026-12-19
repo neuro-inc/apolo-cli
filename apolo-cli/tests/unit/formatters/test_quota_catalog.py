@@ -11,10 +11,12 @@ from apolo_sdk import (
     _ClusterSKU,
     _ProfileQuota,
     _QuotaAssignment,
+    _QuotaAssignmentSummary,
     _QuotaBackfillResult,
     _QuotaPolicyAudit,
     _QuotaPreview,
     _QuotaProfileAudit,
+    _QuotaProfileReference,
     _QuotaProfileView,
     _QuotaSchedule,
     _QuotaScheduleView,
@@ -147,6 +149,10 @@ def test_empty_profile_list(rich_cmp: RichCmp) -> None:
     rich_cmp(QuotaProfilesFormatter()([], _ClusterQuotaDefault(cluster_name="dev")))
 
 
+def test_profile_list_without_cluster_marker(rich_cmp: RichCmp) -> None:
+    rich_cmp(QuotaProfilesFormatter()([make_profile()], None))
+
+
 def test_empty_sku_list(rich_cmp: RichCmp) -> None:
     rich_cmp(ClusterSKUsFormatter()([]))
 
@@ -155,19 +161,23 @@ def test_quota_assignment_list(rich_cmp: RichCmp) -> None:
     rich_cmp(
         QuotaSchedulesFormatter()(
             [
-                _QuotaScheduleView(
+                _QuotaAssignmentSummary(
                     cluster_name="dev[bold]literal[/bold]",
                     org_name="org[bold]literal[/bold]",
                     revision=2,
-                    effective_profile=make_profile(),
+                    effective_profile=_QuotaProfileReference(
+                        id=make_profile().id, name=make_profile().name
+                    ),
                     next_transition=datetime(2027, 1, 1, tzinfo=timezone.utc),
                 ),
-                _QuotaScheduleView(cluster_name="dev", org_name="unassigned"),
-                _QuotaScheduleView(
+                _QuotaAssignmentSummary(cluster_name="dev", org_name="unassigned"),
+                _QuotaAssignmentSummary(
                     cluster_name="other",
                     org_name="org",
                     revision=1,
-                    effective_profile=make_profile(),
+                    effective_profile=_QuotaProfileReference(
+                        id=make_profile().id, name=make_profile().name
+                    ),
                 ),
             ]
         )

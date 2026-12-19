@@ -1,0 +1,32 @@
+Quota Policy Audit                                                              
+     ╷                  ╷       ╷         ╷                  ╷                  
+  ID │ Time (UTC)       │ Actor │ Action  │ Before           │ After            
+╺━━━━┿━━━━━━━━━━━━━━━━━━┿━━━━━━━┿━━━━━━━━━┿━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━╸
+  14 │ 2026-12-11       │ ysem  │ replace │ cluster_name:    │ cluster_name:    
+     │ 14:27:36.673378  │       │         │ default          │ default          
+     │                  │       │         │ org_name:        │ org_name:        
+     │                  │       │         │ testprofiles2    │ testprofiles2    
+     │                  │       │         │ revision: 1      │ revision: 2      
+     │                  │       │         │ assignments:     │ assignments:     
+     │                  │       │         │ - profile_id:    │ - profile_id:    
+     │                  │       │         │ 1d091133-ad47-48 │ 1d091133-ad47-4  
+     │                  │       │         │ c4-8b96-595f3f52 │ 8c4-8b96-595f3f  
+     │                  │       │         │ a2b2             │ 52a2b2           
+     │                  │       │         │   starts_at:     │   starts_at:     
+     │                  │       │         │ '2026-12-11T14:2 │ '2026-12-11T14:  
+     │                  │       │         │ 7:36.673378+00:0 │ 27:36.673378+00  
+     │                  │       │         │ 0'               │ :00'             
+     │                  │       │         │   ends_at: null  │   ends_at:       
+     │                  │       │         │                  │ '2026-12-11T14:  
+     │                  │       │         │                  │ 37:36.673378+00  
+     │                  │       │         │                  │ :00'             
+     │                  │       │         │                  │ - profile_id:    
+     │                  │       │         │                  │ 6dc02022-f420-4  
+     │                  │       │         │                  │ 078-b32d-1c68b1  
+     │                  │       │         │                  │ 092789           
+     │                  │       │         │                  │   starts_at:     
+     │                  │       │         │                  │ '2026-12-11T14:  
+     │                  │       │         │                  │ 37:36.673378+00  
+     │                  │       │         │                  │ :00'             
+     │                  │       │         │                  │   ends_at: null  
+     ╵                  ╵       ╵         ╵                  ╵

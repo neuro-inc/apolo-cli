@@ -1,5 +1,5 @@
-Quota Policy Audit                             
-     ╷      ╷       ╷        ╷        ╷        
-  ID │ Time │ Actor │ Action │ Before │ After  
-╺━━━━┿━━━━━━┿━━━━━━━┿━━━━━━━━┿━━━━━━━━┿━━━━━━━╸
-     ╵      ╵       ╵        ╵        ╵
+Quota Policy Audit                                   
+     ╷            ╷       ╷        ╷        ╷        
+  ID │ Time (UTC) │ Actor │ Action │ Before │ After  
+╺━━━━┿━━━━━━━━━━━━┿━━━━━━━┿━━━━━━━━┿━━━━━━━━┿━━━━━━━╸
+     ╵            ╵       ╵        ╵        ╵

@@ -566,7 +566,7 @@ Name | Description|
 
 ### apolo admin quota-profiles
 
-Manage quota profiles and assignments.<br/><br/>These commands require system administration permissions. Profiles contain<br/>quota definitions. Creating or confirming a profile does not assign it to an<br/>organization or enforce its limits.<br/><br/>Use defaults for cluster defaults and assignments for organization schedules.<br/><br/>Commands show tables by default; use --output json for structured data. Get<br/>separates editable definition fields from status metadata in JSON output.<br/>Create and update accept a definition file, or '-' for stdin. Limits must be<br/>decimal strings. Update replaces the entire draft. Confirmed profiles are<br/>immutable; duplicate a profile to change its quotas.
+Manage quota profiles and assignments.<br/><br/>Profile management requires system administration permissions. Profiles<br/>contain quota definitions. Creating or confirming a profile does not assign it<br/>to an organization or enforce its limits.<br/><br/>Use defaults for cluster defaults and assignments for organization schedules.<br/><br/>Commands show tables by default; use --output json for structured data. Get<br/>separates editable definition fields from status metadata in JSON output.<br/>Create and update accept a definition file, or '-' for stdin. Limits must be<br/>decimal strings. Update replaces the entire draft. Confirmed profiles are<br/>immutable; duplicate a profile to change its quotas.
 
 **Usage:**
 
@@ -609,7 +609,7 @@ Name | Description|
 
 #### apolo admin quota-profiles assignments
 
-Manage organization quota schedules.<br/><br/>These commands require system administration permissions. Use set for an<br/>immediate replacement, or replace for scheduled changes from a JSON file.<br/>Revisions belong to each org-cluster membership, independently of profile<br/>versions. An unassigned membership has revision zero. Use the current CLI<br/>organization unless --org is supplied.
+Manage organization quota schedules.<br/><br/>Organization managers and administrators can use get for their own<br/>organization. Other commands require system administration permissions. Use<br/>set for an immediate replacement, or replace for scheduled changes from a JSON<br/>file. Revisions belong to each org-cluster membership, independently of<br/>profile versions. An unassigned membership has revision zero. The set command<br/>requires an explicit organization argument. Other commands use the current CLI<br/>organization unless --org is supplied.
 
 **Usage:**
 
@@ -761,7 +761,7 @@ Assign one profile immediately.<br/><br/>Replace current and future assignments 
 **Usage:**
 
 ```bash
-apolo admin quota-profiles assignments set [OPTIONS] PROFILE_ID
+apolo admin quota-profiles assignments set [OPTIONS] ORG_NAME PROFILE_ID
 ```
 
 **Options:**
@@ -771,7 +771,6 @@ Name | Description|
 |_--help_|Show this message and exit.|
 |_--cluster CLUSTER_|Use this cluster instead of the current CLI cluster.|
 |_\--expected-revision INTEGER RANGE_|Revision returned by get. A stale revision causes a conflict.  \[x>=0; required]|
-|_--org ORG_|Use this organization instead of the current CLI organization.|
 |_\-o, --output \[pretty &#124; json]_|Output format.  \[default: pretty]|
 
 

@@ -227,3 +227,66 @@ async def test_assignment_conflict_is_not_retried(
                 ),
             )
     assert calls == 1
+
+
+async def test_bulk_assignment_sdk_pages(
+    aiohttp_server: _TestServerFactory, make_client: _MakeClient
+) -> None:
+    calls = 0
+
+    async def handler(request: web.Request) -> web.Response:
+        nonlocal calls
+        calls += 1
+        assert request.headers["Authorization"].startswith("Bearer ")
+        assert request.query.getall("cluster_name") == ["dev", "other"]
+        assert request.query.getall("org_name") == ["org"]
+        assert request.query["page_size"] == "1"
+        if calls == 1:
+            assert "next_org_name" not in request.query
+            return web.json_response(
+                {
+                    "items": [
+                        {
+                            "cluster_name": "dev",
+                            "org_name": "org",
+                            "revision": 1,
+                            "effective_profile": {
+                                "id": str(UUID(int=1)),
+                                "name": "CPU",
+                            },
+                        }
+                    ],
+                    "next_pair": {"cluster_name": "dev", "org_name": "org"},
+                    "evaluated_at": "2026-12-15T00:00:00Z",
+                }
+            )
+        assert request.query["next_cluster_name"] == "dev"
+        assert request.query["next_org_name"] == "org"
+        return web.json_response(
+            {
+                "items": [{"cluster_name": "other", "org_name": "org", "revision": 0}],
+                "next_pair": None,
+                "evaluated_at": "2026-12-15T00:00:01Z",
+            }
+        )
+
+    app = web.Application()
+    app.router.add_get("/apis/admin/v1/quota_profile_assignments", handler)
+    srv = await aiohttp_server(app)
+    async with make_client(
+        srv.make_url("/api/v1"), admin_url=srv.make_url("/apis/admin/v1")
+    ) as client:
+        first = await client._admin.list_quota_assignments(
+            cluster_names=("dev", "other"), org_names=("org",), page_size=1
+        )
+        assert first.items[0].effective_profile is not None
+        assert first.items[0].effective_profile.name == "CPU"
+        second = await client._admin.list_quota_assignments(
+            cluster_names=("dev", "other"),
+            org_names=("org",),
+            page_size=1,
+            next_pair=first.next_pair,
+        )
+        assert second.items[0].effective_profile is None
+        assert second.next_pair is None
+    assert calls == 2

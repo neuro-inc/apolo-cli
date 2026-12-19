@@ -35,25 +35,30 @@ def _selectors(quota: _ProfileQuota) -> str:
 
 class QuotaProfilesFormatter:
     def __call__(
-        self, profiles: Iterable[_QuotaProfileView], default: _ClusterQuotaDefault
+        self,
+        profiles: Iterable[_QuotaProfileView],
+        default: _ClusterQuotaDefault | None,
     ) -> Table:
         table = Table(
             title="Quota Profiles", title_justify="left", box=box.MINIMAL_HEAVY_HEAD
         )
         for heading in ("ID", "Name", "Cluster", "Version", "Status"):
             table.add_column(heading, overflow="fold")
-        table.add_column(Text(f"Default ({default.cluster_name})"), overflow="fold")
+        if default is not None:
+            table.add_column(Text(f"Default ({default.cluster_name})"), overflow="fold")
         table.add_column("Quotas", overflow="fold")
         for profile in profiles:
-            table.add_row(
+            cells = [
                 Text(str(profile.id)),
                 Text(profile.name),
                 Text(profile.cluster_name or ""),
-                str(profile.version),
-                profile.status,
-                "*" if profile.id == default.profile_id else "",
-                Text(_quota_summary(profile)),
-            )
+                Text(str(profile.version)),
+                Text(profile.status),
+            ]
+            if default is not None:
+                cells.append(Text("*" if profile.id == default.profile_id else ""))
+            cells.append(Text(_quota_summary(profile)))
+            table.add_row(*cells)
         return table
 
 

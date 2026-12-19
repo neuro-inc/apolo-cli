@@ -1,5 +1,6 @@
 """Cluster defaults and organization quota schedules."""
 
+import asyncio
 import json
 from typing import TextIO
 from uuid import UUID
@@ -11,6 +12,7 @@ from apolo_sdk import (
     _BackfillQuotaSchedulesRequest,
     _ClusterQuotaDefault,
     _QuotaAssignmentChange,
+    _QuotaAssignmentSummary,
     _QuotaPolicyAudit,
     _QuotaScheduleView,
     _ReplaceQuotaScheduleRequest,
@@ -28,6 +30,8 @@ from .formatters.quota_assignments import (
 )
 from .root import Root
 from .utils import alias, argument, group, option
+
+_QUOTA_READ_BATCH_SIZE = 10
 
 
 def _resolve_org(root: Root, org_name: str | None) -> str:
@@ -87,11 +91,13 @@ def quota_default() -> None:
 def quota_assignments() -> None:
     """Manage organization quota schedules.
 
-    These commands require system administration permissions. Use set for an
+    Organization managers and administrators can use get for their own organization.
+    Other commands require system administration permissions. Use set for an
     immediate replacement, or replace for scheduled changes from a JSON file.
     Revisions belong to each org-cluster membership, independently of profile
     versions. An unassigned membership has revision zero.
-    Use the current CLI organization unless --org is supplied.
+    The set command requires an explicit organization argument.
+    Other commands use the current CLI organization unless --org is supplied.
     """
 
 
@@ -122,8 +128,13 @@ async def list_defaults(
     else:
         cluster_names = [cluster_name or root.client.config.cluster_name]
     defaults = []
-    for name in cluster_names:
-        defaults.append(await root.client._admin.get_cluster_quota_default(name))
+    for offset in range(0, len(cluster_names), _QUOTA_READ_BATCH_SIZE):
+        batch = cluster_names[offset : offset + _QUOTA_READ_BATCH_SIZE]
+        defaults.extend(
+            await asyncio.gather(
+                *[root.client._admin.get_cluster_quota_default(name) for name in batch]
+            )
+        )
     if output == "json":
         click.echo(
             json.dumps([item.model_dump(mode="json") for item in defaults], indent=2)
@@ -300,26 +311,28 @@ async def list_assignments(
     Include existing memberships that match both filters, even without a profile.
     Each --all-* flag overrides its corresponding filter.
     """
-    selected_orgs = None if all_orgs else set(org_names or (_resolve_org(root, None),))
-    if all_clusters:
-        clusters = await root.client._admin.list_clusters()
-        selected_clusters = sorted({cluster.name for cluster in clusters})
-    else:
-        selected_clusters = sorted(
-            set(cluster_names or (root.client.config.cluster_name,))
+    selected_orgs = (
+        () if all_orgs else tuple(sorted(set(org_names or (_resolve_org(root, None),))))
+    )
+    selected_clusters = (
+        ()
+        if all_clusters
+        else tuple(sorted(set(cluster_names or (root.client.config.cluster_name,))))
+    )
+    if len(selected_orgs) > 100 or len(selected_clusters) > 100:
+        raise click.UsageError("Supply at most 100 organizations and 100 clusters.")
+    schedules: list[_QuotaAssignmentSummary] = []
+    next_pair = None
+    while True:
+        page = await root.client._admin.list_quota_assignments(
+            cluster_names=selected_clusters,
+            org_names=selected_orgs,
+            next_pair=next_pair,
         )
-
-    schedules = []
-    for cluster_name in selected_clusters:
-        memberships = await root.client._admin.list_org_clusters(cluster_name)
-        for membership in sorted(memberships, key=lambda item: item.org_name):
-            if selected_orgs is not None and membership.org_name not in selected_orgs:
-                continue
-            schedules.append(
-                await root.client._admin.get_org_quota_schedule(
-                    cluster_name, membership.org_name
-                )
-            )
+        schedules.extend(page.items)
+        if page.next_pair is None:
+            break
+        next_pair = page.next_pair
 
     if output == "json":
         click.echo(
@@ -367,13 +380,7 @@ async def get_schedule(
 
 
 @quota_assignments.command(name="set")
-@option(
-    "--org",
-    "org_name",
-    type=ORG_ALLOW_UNKNOWN,
-    default=None,
-    help="Use this organization instead of the current CLI organization.",
-)
+@argument("org_name", type=ORG_ALLOW_UNKNOWN)
 @argument("profile_id", type=click.UUID)
 @option(
     "--expected-revision",
@@ -398,7 +405,7 @@ async def get_schedule(
 )
 async def set_schedule(
     root: Root,
-    org_name: str | None,
+    org_name: str,
     profile_id: UUID,
     expected_revision: int,
     cluster_name: str | None,
@@ -413,7 +420,7 @@ async def set_schedule(
     """
     schedule = await root.client._admin.replace_org_quota_schedule(
         cluster_name or root.client.config.cluster_name,
-        _resolve_org(root, org_name),
+        org_name,
         _ReplaceQuotaScheduleRequest(
             expected_revision=expected_revision,
             assignments=(_QuotaAssignmentChange(profile_id=profile_id),),

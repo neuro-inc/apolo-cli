@@ -8,6 +8,7 @@ from uuid import UUID
 import pytest
 
 from apolo_sdk import (
+    Config,
     IllegalArgumentError,
     _Admin,
     _ClusterQuotaDefault,
@@ -391,6 +392,25 @@ def test_profile_list_default_failure_is_reported(
         ),
     ):
         cap = run_cli(["admin", "quota-profiles", "ls"])
-    assert cap.code != 0
-    assert "Default lookup failed" in cap.err
-    assert "Quota Profiles" not in cap.out
+    assert cap.code == 0, cap.err
+    assert "could not read the cluster default" in cap.err
+    assert "Quota Profiles" in cap.out
+    assert str(profile.id) in cap.out
+    assert "Default (" not in cap.out
+
+
+def test_profile_list_without_clusters(
+    run_cli: _RunCli, profile: _QuotaProfileView
+) -> None:
+    with (
+        mock.patch.object(_Admin, "list_quota_profiles", return_value=[profile]),
+        mock.patch.object(
+            Config, "clusters", new_callable=mock.PropertyMock, return_value={}
+        ),
+        mock.patch.object(_Admin, "get_cluster_quota_default") as default,
+    ):
+        cap = run_cli(["admin", "quota-profiles", "ls"])
+    assert cap.code == 0, cap.err
+    assert str(profile.id) in cap.out
+    assert "Default (" not in cap.out
+    default.assert_not_awaited()

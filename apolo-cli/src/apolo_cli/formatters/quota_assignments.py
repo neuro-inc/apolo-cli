@@ -1,5 +1,7 @@
 from collections.abc import Iterable
+from datetime import datetime, timezone
 
+import yaml
 from rich import box
 from rich.console import Group
 from rich.table import Table
@@ -7,6 +9,7 @@ from rich.text import Text
 
 from apolo_sdk import (
     _ClusterQuotaDefault,
+    _QuotaAssignmentSummary,
     _QuotaBackfillResult,
     _QuotaPolicyAudit,
     _QuotaSchedule,
@@ -54,7 +57,7 @@ class QuotaBackfillFormatter:
 
 
 class QuotaSchedulesFormatter:
-    def __call__(self, schedules: Iterable[_QuotaScheduleView]) -> Table:
+    def __call__(self, schedules: Iterable[_QuotaAssignmentSummary]) -> Table:
         table = Table(
             title="Quota Profile Assignments",
             title_justify="left",
@@ -130,30 +133,37 @@ class QuotaScheduleFormatter:
 
 class QuotaPolicyAuditFormatter:
     @staticmethod
+    def _time(value: datetime | None) -> str:
+        if value is None:
+            return "—"
+        return value.astimezone(timezone.utc).isoformat(sep=" ").removesuffix("+00:00")
+
+    @staticmethod
     def _snapshot(snapshot: _QuotaSchedule | _ClusterQuotaDefault | None) -> Text:
         if snapshot is None:
             return Text("—")
-        lines = [f"Revision {snapshot.revision}"]
-        if isinstance(snapshot, _ClusterQuotaDefault):
-            lines.append(
-                str(snapshot.profile_id) if snapshot.profile_id else "No default"
-            )
-        else:
-            for item in snapshot.assignments:
-                end = item.ends_at.isoformat() if item.ends_at else "—"
-                lines.append(f"{item.profile_id}\n{item.starts_at.isoformat()} → {end}")
-        return Text("\n".join(lines))
+        return Text(
+            yaml.safe_dump(
+                snapshot.model_dump(mode="json"),
+                sort_keys=False,
+                default_flow_style=False,
+                allow_unicode=True,
+                width=4096,
+            ).rstrip()
+        )
 
     def __call__(self, entries: Iterable[_QuotaPolicyAudit]) -> Table:
         table = Table(
-            title="Quota Policy Audit", title_justify="left", box=box.MINIMAL_HEAVY_HEAD
+            title="Quota Policy Audit",
+            title_justify="left",
+            box=box.MINIMAL_HEAVY_HEAD,
         )
-        for heading in ("ID", "Time", "Actor", "Action", "Before", "After"):
+        for heading in ("ID", "Time (UTC)", "Actor", "Action", "Before", "After"):
             table.add_column(heading, overflow="fold")
         for entry in entries:
             table.add_row(
                 str(entry.id),
-                entry.recorded_at.isoformat(),
+                self._time(entry.recorded_at),
                 Text(entry.actor),
                 Text(entry.action),
                 self._snapshot(entry.before),
