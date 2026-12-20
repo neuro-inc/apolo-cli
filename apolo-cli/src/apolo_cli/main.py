@@ -13,8 +13,7 @@ from typing import Any, cast
 import aiohttp
 import click
 from aiodocker.exceptions import DockerError
-from click.exceptions import Abort as ClickAbort
-from click.exceptions import Exit as ClickExit
+from click.exceptions import Abort as ClickAbort, Exit as ClickExit
 
 import apolo_sdk
 

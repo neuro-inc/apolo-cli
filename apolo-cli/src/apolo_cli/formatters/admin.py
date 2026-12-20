@@ -2,8 +2,7 @@ import operator
 from collections.abc import Iterable, Mapping
 
 from rich import box
-from rich.console import Group as RichGroup
-from rich.console import RenderableType
+from rich.console import Group as RichGroup, RenderableType
 from rich.rule import Rule
 from rich.styled import Styled
 from rich.table import Table

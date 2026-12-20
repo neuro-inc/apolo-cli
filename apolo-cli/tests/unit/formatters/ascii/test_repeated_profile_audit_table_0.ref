@@ -1,0 +1,15 @@
+Quota Policy Audit                                                                                                                                             
+     ╷                            ╷       ╷         ╷                                                    ╷                                                     
+  ID │ Time (UTC)                 │ Actor │ Action  │ Before                                             │ After                                               
+╺━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━┿━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  14 │ 2026-12-11 14:27:36.673378 │ ysem  │ replace │ cluster_name: default                              │ cluster_name: default                               
+     │                            │       │         │ org_name: testprofiles2                            │ org_name: testprofiles2                             
+     │                            │       │         │ revision: 1                                        │ revision: 2                                         
+     │                            │       │         │ assignments:                                       │ assignments:                                        
+     │                            │       │         │ - profile_id: 1d091133-ad47-48c4-8b96-595f3f52a2b2 │ - profile_id: 1d091133-ad47-48c4-8b96-595f3f52a2b2  
+     │                            │       │         │   starts_at: '2026-12-11T14:27:36.673378+00:00'    │   starts_at: '2026-12-11T14:27:36.673378+00:00'     
+     │                            │       │         │   ends_at: null                                    │   ends_at: '2026-12-11T14:28:36.673378+00:00'       
+     │                            │       │         │                                                    │ - profile_id: 1d091133-ad47-48c4-8b96-595f3f52a2b2  
+     │                            │       │         │                                                    │   starts_at: '2026-12-11T14:28:36.673378+00:00'     
+     │                            │       │         │                                                    │   ends_at: null                                     
+     ╵                            ╵       ╵         ╵                                                    ╵

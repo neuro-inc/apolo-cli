@@ -1,4 +1,5 @@
-╷                         ╷         ╷         ╷             ╷                   
+Cluster SKUs                                                                                                           
+                                       ╷                         ╷         ╷         ╷             ╷                   
   ID                                   │ Name                    │ Service │ Tier    │ Metric      │ Internal metric   
 ╺━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━┿━━━━━━━━━┿━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━╸
   00000000-0000-0000-0000-000000000123 │ CPU[bold]literal[/bold] │ compute │ default │ cpu (count) │ millicpu (count)  

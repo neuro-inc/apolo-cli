@@ -9,8 +9,7 @@ import sqlite3
 import sys
 import time
 import uuid
-from urllib.parse import quote as urlquote
-from urllib.parse import urlencode
+from urllib.parse import quote as urlquote, urlencode
 
 from yarl import URL
 

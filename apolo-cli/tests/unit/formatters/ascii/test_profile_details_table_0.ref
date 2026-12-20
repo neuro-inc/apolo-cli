@@ -1,4 +1,4 @@
-Profile                                             
+Quota Profile                                       
             ╷                                       
   Field     │ Value                                 
 ╺━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
@@ -12,7 +12,7 @@ Profile
   Confirmed │ —                                     
   Source    │ —                                     
             ╵                                       
-Quota definitions                                                                                                                
+Quota Definitions                                                                                                                
         ╷                      ╷       ╷      ╷                                             ╷                                    
   Quota │ Limit                │ Unit  │ Mode │ Selectors                                   │ Window                             
 ╺━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━┿━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
@@ -20,7 +20,7 @@ Quota definitions
   ram   │ 16                   │ gib   │ soft │ sku_id=00000000-0000-0000-0000-000000000123 │ fixed: 86400s                      
         │                      │       │      │ OR metric=ram                               │ Anchor: 2026-12-03T00:00:00+00:00  
         ╵                      ╵       ╵      ╵                                             ╵                                    
-SKU matches                                                                                              
+SKU Matches                                                                                              
         ╷                                      ╷                 ╷                                       
   Quota │ Matching SKU IDs                     │ Empty selectors │ Incompatible SKU IDs                  
 ╺━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸

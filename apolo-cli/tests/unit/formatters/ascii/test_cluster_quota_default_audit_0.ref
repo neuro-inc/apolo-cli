@@ -1,0 +1,13 @@
+Quota Policy Audit                                                                                                                                              
+     ╷                     ╷                           ╷             ╷                                            ╷                                             
+  ID │ Time (UTC)          │ Actor                     │ Action      │ Before                                     │ After                                       
+╺━━━━┿━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸
+  1  │ 2026-12-03 00:00:00 │ admin[bold]literal[/bold] │ set_default │ —                                          │ cluster_name: dev                           
+     │                     │                           │             │                                            │ revision: 1                                 
+     │                     │                           │             │                                            │ profile_id:                                 
+     │                     │                           │             │                                            │ 00000000-0000-0000-0000-000000000456        
+  2  │ 2026-12-03 00:00:00 │ admin                     │ set_default │ cluster_name: dev                          │ cluster_name: dev                           
+     │                     │                           │             │ revision: 1                                │ revision: 2                                 
+     │                     │                           │             │ profile_id:                                │ profile_id: null                            
+     │                     │                           │             │ 00000000-0000-0000-0000-000000000456       │                                             
+     ╵                     ╵                           ╵             ╵                                            ╵
