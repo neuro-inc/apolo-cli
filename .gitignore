@@ -3,6 +3,7 @@
 *.orig
 *.swo
 .DS_Store
+.claude/
 .codex/
 .coverage*
 .dmypy.json
