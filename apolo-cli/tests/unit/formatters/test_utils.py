@@ -146,3 +146,17 @@ def test_uri_formatter_special_chars_with_org(scheme: str) -> None:
         fmtr(URL(f"{scheme}://othercluster/org/test-project/%2525%3f%23"))
         == f"{scheme}://othercluster/org/test-project/%2525%3F%23"
     )
+
+
+@pytest.mark.parametrize(
+    "uri, expected",
+    [
+        ("app:", "app://"),
+        ("app://cluster/org", "app://cluster/org"),
+        ("app://cluster/org/project/", "app:/project"),
+        ("app://cluster/other/project", "app://cluster/other/project"),
+        ("app://cluster/org/project/name", "app://cluster/org/project/name"),
+    ],
+)
+def test_app_uri_formatter(uri: str, expected: str) -> None:
+    assert uri_formatter("project", "cluster", "org")(URL(uri)) == expected

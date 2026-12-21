@@ -21,6 +21,11 @@ apolo acl grant job:job-0a6d3f81-b5d2-45db-95e3-548cc1fac81a bob
 apolo acl revoke job:job-0a6d3f81-b5d2-45db-95e3-548cc1fac81a bob
 ```
 
+Access to apps is given for a whole project.
+Use `app:` for apps in the current project,
+`app:/<project>` for another project in the current organization,
+or `app://<cluster>/<org>/<project>` for a fully qualified URI.
+
 You can inspect entities owned by you and shared with you with
 `apolo acl ls`. This shows all entity URIs and their access levels.
 

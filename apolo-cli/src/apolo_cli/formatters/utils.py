@@ -71,6 +71,15 @@ def uri_formatter(
     project_name: str, cluster_name: str, org_name: str | None
 ) -> URIFormatter:
     def formatter(uri: URL) -> str:
+        if uri.scheme == "app":
+            if not uri.host and not uri.path:
+                return "app://"
+            if uri.host == cluster_name and org_name:
+                org, _, project = uri.path.removeprefix("/").partition("/")
+                project = project.removesuffix("/")
+                if org == org_name and project and "/" not in project:
+                    return str(URL.build(scheme="app", path="/" + project))
+            return str(uri)
         if uri.scheme in SCHEMES:
             if uri.host == cluster_name:
                 assert uri.path[0] == "/"

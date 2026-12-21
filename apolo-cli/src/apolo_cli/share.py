@@ -48,6 +48,7 @@ async def grant(root: Root, uri: str, user: str, permission: str) -> None:
     apolo acl grant storage:///sample_data/ alice manage
     apolo acl grant image:resnet50 bob read
     apolo acl grant job:///my_job_id alice write
+    apolo acl grant app: alice read
     """
     try:
         uri_obj = parse_resource_for_sharing(uri, root)
@@ -88,6 +89,7 @@ async def revoke(root: Root, uri: str, user: str) -> None:
     apolo acl revoke storage:///sample_data/ alice
     apolo acl revoke image:resnet50 bob
     apolo acl revoke job:///my_job_id alice
+    apolo acl revoke app: alice
     """
     try:
         uri_obj = parse_resource_for_sharing(uri, root)
@@ -134,6 +136,7 @@ async def ls(
     Examples:
     apolo acl list
     apolo acl list storage://
+    apolo acl list app:
     apolo acl list --shared
     apolo acl list --shared image://
     """
@@ -150,7 +153,14 @@ async def ls(
             org_name=root.client.config.org_name,
         )
 
-    uri_obj = URL(uri) if uri else None
+    uri_obj: URL | None
+    if uri and uri.lstrip().lower().startswith("app:") and uri.lower() != "app://":
+        try:
+            uri_obj = parse_resource_for_sharing(uri, root)
+        except ValueError as e:
+            raise click.ClickException(f"Could not list resource '{uri}': {e}") from e
+    else:
+        uri_obj = URL(uri) if uri else None
 
     if not shared:
         table = Table.grid(padding=(0, 2))

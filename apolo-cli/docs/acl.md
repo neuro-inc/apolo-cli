@@ -73,6 +73,7 @@ the username, role, or service account backing role principal to share with.
 $ apolo acl grant storage:///sample_data/ alice manage
 $ apolo acl grant image:resnet50 bob read
 $ apolo acl grant job:///my_job_id alice write
+$ apolo acl grant app: alice read
 ```
 
 #### Options
@@ -140,6 +141,7 @@ Use `-u/--username` to fetch roles of a specified user or role.
 ```bash
 $ apolo acl list
 $ apolo acl list storage://
+$ apolo acl list app:
 $ apolo acl list --shared
 $ apolo acl list --shared image://
 ```
@@ -213,6 +215,7 @@ for administrative workflows.
 $ apolo acl revoke storage:///sample_data/ alice
 $ apolo acl revoke image:resnet50 bob
 $ apolo acl revoke job:///my_job_id alice
+$ apolo acl revoke app: alice
 ```
 
 #### Options
