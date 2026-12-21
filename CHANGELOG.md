@@ -5,6 +5,24 @@
 
 [comment]: # (towncrier release notes start)
 
+# Apolo SDK/CLI 26.12.0 (2026-12-20)
+
+## Features
+
+- Added CLI commands and SDK methods to manage cluster SKUs and quota profiles.
+  Use `apolo admin skus` to list, create, inspect, update, or delete SKUs.
+  Use `--cluster NAME` to select a different cluster for one command without changing the saved context.
+  Use `apolo admin quota-profiles` to manage drafts, duplicate or confirm profiles, preview SKUs, and review audit history.
+  Both command groups show tables by default and support `-o pretty|json`, `ls` for `list`, and `rm` for `delete`.
+  Use `get --definition` to export editable JSON. ([#3607](https://github.com/neuro-inc/apolo-cli/issues/3607))
+- Added CLI commands and SDK methods to manage cluster defaults and schedule quota profiles for organizations.
+  Use `apolo admin quota-profiles defaults` to set a default for organizations that join a cluster.
+  The `backfill` command applies the default to existing organizations without a profile.
+  Use `apolo admin quota-profiles assignments` to assign a profile immediately or replace a schedule.
+  Both command groups include an `audit` command to review changes.
+  Use `apolo admin skus get` with selector options to preview matching SKUs. ([#3613](https://github.com/neuro-inc/apolo-cli/issues/3613))
+
+
 # Apolo SDK/CLI 26.11.2 (2026-11-04)
 
 ## Features
