@@ -853,16 +853,16 @@ def test_job_submit_no_detach_failure(helper: Helper) -> None:
 
 
 @pytest.mark.e2e
-def test_job_run_no_detach_browse_failure(helper: Helper) -> None:
+def test_job_run_detach_browse_start_failure(helper: Helper) -> None:
     # Run a new job
     captured = None
     with pytest.raises(subprocess.CalledProcessError) as exc_info:
         captured = helper.run_cli_run_job(
-            ["--detach", "--browse", UBUNTU_IMAGE_NAME, "--", "bash -c 'exit 127'"],
+            ["--detach", "--browse", UBUNTU_IMAGE_NAME, "--", "no-such-command"],
             verbosity=1,
         )
     assert captured is None
-    assert exc_info.value.returncode == 127
+    assert exc_info.value.returncode == 128
 
 
 @pytest.mark.e2e
