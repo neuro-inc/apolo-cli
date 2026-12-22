@@ -362,6 +362,7 @@ apolo acl grant [OPTIONS] URI USER {read|write|manage}
 apolo acl grant storage:///sample_data/ alice manage
 apolo acl grant image:resnet50 bob read
 apolo acl grant job:///my_job_id alice write
+apolo acl grant app: alice read
 
 ```
 
@@ -419,6 +420,7 @@ apolo acl ls [OPTIONS] [URI]
 
 apolo acl list
 apolo acl list storage://
+apolo acl list app:
 apolo acl list --shared
 apolo acl list --shared image://
 
@@ -480,6 +482,7 @@ apolo acl revoke [OPTIONS] URI USER
 apolo acl revoke storage:///sample_data/ alice
 apolo acl revoke image:resnet50 bob
 apolo acl revoke job:///my_job_id alice
+apolo acl revoke app: alice
 
 ```
 
@@ -5458,6 +5461,7 @@ apolo share [OPTIONS] URI USER {read|write|manage}
 apolo acl grant storage:///sample_data/ alice manage
 apolo acl grant image:resnet50 bob read
 apolo acl grant job:///my_job_id alice write
+apolo acl grant app: alice read
 
 ```
 

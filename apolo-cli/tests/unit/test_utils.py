@@ -791,6 +791,69 @@ def test_parse_resource_for_sharing_unsupported_scheme(root: Root) -> None:
         parse_resource_for_sharing(r"c:scheme-less/resource", root)
 
 
+@pytest.mark.parametrize(
+    "uri, expected",
+    [
+        ("app:", "app://default/org/project"),
+        ("app:/proj", "app://default/org/proj"),
+        ("APP:/p/", "app://default/org/p"),
+        ("app:///p", "app://default/org/p"),
+        ("app:/p", "app://default/org/p"),
+        ("app://c/o/p/", "app://c/o/p"),
+        ("app://c/o/p", "app://c/o/p"),
+    ],
+)
+def test_parse_resource_for_sharing_app(root: Root, uri: str, expected: str) -> None:
+    assert parse_resource_for_sharing(uri, root) == URL(expected)
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "app:/",
+        "app://",
+        "app:///",
+        "app://c",
+        "app://c/o",
+        "app://default/org",
+        "app://other/org",
+        "app://c//p",
+        "app://c/o/p//",
+        "app://c/o/p/name/..",
+        "app://c/o/%2e%2e/p",
+        "app://c/o%2Fp",
+        "app:/p/../q",
+        "app:.",
+        "app:%2Fp",
+        "app:////p",
+    ],
+)
+def test_app_missing_project(root: Root, uri: str) -> None:
+    with pytest.raises(ValueError) as exc:
+        parse_resource_for_sharing(uri, root)
+    assert str(exc.value) == (
+        "app URI must name a project; "
+        "use app:, app:/<project> or app://<cluster>/<org>/<project>"
+    )
+
+
+@pytest.mark.parametrize("uri", ["app:name", "app:/p/name", "app://c/o/p/name"])
+def test_app_with_name(root: Root, uri: str) -> None:
+    with pytest.raises(ValueError) as exc:
+        parse_resource_for_sharing(uri, root)
+    assert str(exc.value) == (
+        "apps are shared per project; "
+        "use app:, app:/<project> or app://<cluster>/<org>/<project>"
+    )
+
+
+def test_app_without_org_metadata(root: Root) -> None:
+    root.client.config.clusters["other"].orgs.clear()
+    with pytest.raises(ValueError, match="app URI must name a project"):
+        parse_resource_for_sharing("app://other/p", root)
+    assert parse_resource_for_sharing("app://other/o/p", root) == URL("app://other/o/p")
+
+
 def test_parse_resource_for_sharing_user_less(root: Root) -> None:
     user_less_permission = parse_resource_for_sharing("storage:resource", root)
     assert user_less_permission == URL(

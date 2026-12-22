@@ -711,6 +711,7 @@ the username, role, or service account backing role principal to share with.
 $ apolo acl grant storage:///sample_data/ alice manage
 $ apolo acl grant image:resnet50 bob read
 $ apolo acl grant job:///my_job_id alice write
+$ apolo acl grant app: alice read
 ```
 
 #### Options

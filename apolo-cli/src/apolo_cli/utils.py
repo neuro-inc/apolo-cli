@@ -17,6 +17,7 @@ from typing import (
     TypeVar,
     cast,
 )
+from urllib.parse import unquote, urlsplit
 
 import click
 import humanize
@@ -604,17 +605,47 @@ async def resolve_bucket_credential(
     return credential.id
 
 
-SHARE_SCHEMES = ("storage", "image", "job", "blob", "role", "secret", "disk", "flow")
+SHARE_SCHEMES = (
+    "storage",
+    "image",
+    "job",
+    "blob",
+    "role",
+    "secret",
+    "disk",
+    "flow",
+    "app",
+)
 
 
 def parse_resource_for_sharing(uri: str, root: Root) -> URL:
     """Parses the apolo resource URI string.
-    Available schemes: storage, image, job. For image URIs, tags are not allowed.
+    Available schemes: storage, image, job, blob, role, secret, disk, flow, app.
+    For image URIs, tags are not allowed.
     """
     uri_res = root.client.parse.str_to_uri(
         uri,
         allowed_schemes=SHARE_SCHEMES,
     )
+    if uri_res.scheme == "app":
+        usage = "use app:, app:/<project> or app://<cluster>/<org>/<project>"
+        raw_path = urlsplit(uri).path
+        path = uri_res.path.removesuffix("/")
+        parts = path.removeprefix("/").split("/")
+        if (
+            uri.strip().lower() == "app://"
+            or not uri_res.host
+            or len(parts) < 2
+            or not all(parts)
+            or raw_path.startswith("//")
+            or any(unquote(part) in (".", "..") for part in raw_path.split("/"))
+            or "%2f" in raw_path.lower()
+        ):
+            raise ValueError(f"app URI must name a project; {usage}")
+        if len(parts) > 2:
+            raise ValueError(f"apps are shared per project; {usage}")
+        if path != uri_res.path:
+            uri_res = uri_res.with_path(path)
     if uri_res.scheme == "image" and ":" in uri_res.path:
         raise ValueError("tag is not allowed")
 
